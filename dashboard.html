@@ -2097,6 +2097,8 @@
         document.getElementById("btn-logout").addEventListener("click", async () => {
             if (await customConfirm(window.t('confirmLogout'))) {
                 localStorage.removeItem("is_new_registration");
+                localStorage.removeItem("uod_student_keep_signed_in");
+                sessionStorage.removeItem("uod_student_session_active");
                 try {
                     await signOut(auth);
                 } catch (e) {
@@ -2593,6 +2595,14 @@
         // 🔒 پاراستنا لاپەڕەی (Unauthorized Access Protection ب ڕێکا Firebase Auth)
         onAuthStateChanged(auth, async (user) => {
             if (!user) {
+                window.location.replace("index.html");
+                return;
+            }
+
+            const keepSignedIn = localStorage.getItem("uod_student_keep_signed_in") === "true";
+            const activeTabSession = sessionStorage.getItem("uod_student_session_active") === "true";
+            if (!keepSignedIn && !activeTabSession) {
+                try { await signOut(auth); } catch (e) {}
                 window.location.replace("index.html");
                 return;
             }

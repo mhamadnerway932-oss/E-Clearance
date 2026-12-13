@@ -2204,7 +2204,7 @@
             });
         };
 
-        window.customConfirm = (message, title = '') => {
+        window.customConfirm = (message, title = '', confirmLabel = '', cancelLabel = '') => {
             injectModalCSS();
             const safeTitle = title ? escapeHTML(title) : '';
             const safeMessage = escapeHTML(message);
@@ -2213,13 +2213,15 @@
                 backdrop.className = 'custom-modal-backdrop';
                 
                 let icon = '❓';
-                if (message.includes('ژێ') || message.includes('دەر') || message.includes('delete') || message.includes('remove') || message.includes('logout')) {
+                if (message.includes('خەزن') || message.includes('save')) {
+                    icon = '💾';
+                } else if (message.includes('ژێ') || message.includes('دەر') || message.includes('delete') || message.includes('remove') || message.includes('logout')) {
                     icon = '⚠️';
                 }
 
                 const isRtl = document.documentElement.getAttribute('dir') === 'rtl';
-                const yesText = isRtl ? 'بەڵێ' : 'Confirm';
-                const noText = isRtl ? 'پەشیمانبوون' : 'Cancel';
+                const yesText = confirmLabel || (isRtl ? 'بەڵێ' : 'Confirm');
+                const noText = cancelLabel || (isRtl ? 'پەشیمانبوون' : 'Cancel');
 
                 backdrop.innerHTML = `
                     <div class="custom-modal-card">
@@ -2274,7 +2276,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getDatabase, ref, set, get, child, onValue, query, orderByChild, equalTo, update } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
        
         let firebaseConfig = window.firebaseConfig;
@@ -2292,6 +2294,55 @@
 
         let generatedOtpCode = "";
         let registrationDataTemp = null;
+        const STUDENT_KEEP_SIGNED_IN_KEY = "uod_student_keep_signed_in";
+        const STUDENT_SESSION_ACTIVE_KEY = "uod_student_session_active";
+        let isSubmittingStudentAuth = false;
+        let didCheckStudentAutoLogin = false;
+
+        async function askStudentSaveAndRedirect() {
+            const shouldSave = await customConfirm(
+                "تە دڤێت هژمارا خۆ خەزن بکەی؟\nدەمێ بڕاوزەر یان سیستەمی دگری و دزڤڕییە ڤە، ڕاستەوخۆ دێ چیە سەر هژمارا خۆ هەتا تو «دەرکەفتن / خروج» لێ نەدەی.",
+                "خەزنکرنا هژمارێ 💾",
+                "بەلێ، خەزن بکە",
+                "نەخێر"
+            );
+            try {
+                if (shouldSave) {
+                    localStorage.setItem(STUDENT_KEEP_SIGNED_IN_KEY, "true");
+                } else {
+                    localStorage.removeItem(STUDENT_KEEP_SIGNED_IN_KEY);
+                }
+                sessionStorage.setItem(STUDENT_SESSION_ACTIVE_KEY, "true");
+            } catch (e) {}
+            window.location.href = "dashboard.html";
+        }
+
+        // Auto-open dashboard if the student chose to save their account, until explicit logout
+        onAuthStateChanged(auth, async (user) => {
+            if (isSubmittingStudentAuth || didCheckStudentAutoLogin) return;
+            didCheckStudentAutoLogin = true;
+            if (!user) return;
+
+            const keepSignedIn = localStorage.getItem(STUDENT_KEEP_SIGNED_IN_KEY) === "true";
+            if (keepSignedIn) {
+                try {
+                    const snap = await get(ref(db, `Clearance_Requests/${user.uid}`));
+                    if (snap.exists()) {
+                        sessionStorage.setItem(STUDENT_SESSION_ACTIVE_KEY, "true");
+                        window.location.replace("dashboard.html");
+                        return;
+                    }
+                    localStorage.removeItem(STUDENT_KEEP_SIGNED_IN_KEY);
+                } catch (e) {
+                    console.warn("Auto-login check failed:", e);
+                    return;
+                }
+            }
+
+            if (sessionStorage.getItem(STUDENT_SESSION_ACTIVE_KEY) !== "true") {
+                signOut(auth).catch(() => {});
+            }
+        });
 
         // Sync login subtitle from Firebase System_Settings/Texts
         onValue(ref(db, 'System_Settings/Texts'), (snapshot) => {
@@ -2472,6 +2523,7 @@
                 }
 
                 clearLoginAttemptState();
+                isSubmittingStudentAuth = true;
                 signInAnonymously(auth).then((userCredential) => {
                     const newUid = userCredential.user.uid;
                     set(ref(db, `Clearance_Requests/${newUid}`), {
@@ -2480,10 +2532,14 @@
                         department: foundRecord.department || '',
                         stage: foundRecord.stage || '',
                         student_id: foundPhone || enteredCode
-                    }).then(() => {
-                        window.location.href = "dashboard.html";
+                    }).then(async () => {
+                        await askStudentSaveAndRedirect();
+                    }).catch((err) => {
+                        isSubmittingStudentAuth = false;
+                        console.error("Login Save Error:", err);
                     });
                 }).catch((error) => {
+                    isSubmittingStudentAuth = false;
                     console.error("Login Error:", error);
                 });
             } catch (error) {
@@ -2640,6 +2696,7 @@
             const data = registrationDataTemp;
             const nameNormalized = normalizeStudentName(data.name);
 
+            isSubmittingStudentAuth = true;
             signInAnonymously(auth).then((userCredential) => {
                 const newUid = userCredential.user.uid;
                 const reqData = {
@@ -2656,10 +2713,17 @@
                     status_dormitory: "Not Requested",
                     status_finance: "Not Requested"
                 };
-                set(ref(db, 'Clearance_Requests/' + newUid), reqData).then(() => {
-                    window.location.href = "dashboard.html";
+                set(ref(db, 'Clearance_Requests/' + newUid), reqData).then(async () => {
+                    document.getElementById("otp-modal").style.display = "none";
+                    document.getElementById("sms-banner").classList.remove("show");
+                    await askStudentSaveAndRedirect();
+                }).catch((error) => {
+                    isSubmittingStudentAuth = false;
+                    console.error("Registration Save Error:", error);
+                    customAlert(i18n[currentLang].alertErrorReg + error.message);
                 });
             }).catch((error) => {
+                isSubmittingStudentAuth = false;
                 console.error("Login Error:", error);
                 customAlert(i18n[currentLang].alertErrorReg + error.message);
             });

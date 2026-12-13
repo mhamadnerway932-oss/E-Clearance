@@ -2094,20 +2094,22 @@
             });
         };
 
-        window.customConfirm = (message, title = '') => {
+        window.customConfirm = (message, title = '', confirmLabel = '', cancelLabel = '') => {
             injectModalCSS();
             return new Promise((resolve) => {
                 const backdrop = document.createElement('div');
                 backdrop.className = 'custom-modal-backdrop';
                 
                 let icon = '❓';
-                if (message.includes('ژێ') || message.includes('دەر') || message.includes('delete') || message.includes('remove') || message.includes('logout')) {
+                if (message.includes('خەزن') || message.includes('save')) {
+                    icon = '💾';
+                } else if (message.includes('ژێ') || message.includes('دەر') || message.includes('delete') || message.includes('remove') || message.includes('logout')) {
                     icon = '⚠️';
                 }
 
                 const isRtl = document.documentElement.getAttribute('dir') === 'rtl';
-                const yesText = isRtl ? 'بەڵێ' : 'Confirm';
-                const noText = isRtl ? 'پەشیمانبوون' : 'Cancel';
+                const yesText = confirmLabel || (isRtl ? 'بەڵێ' : 'Confirm');
+                const noText = cancelLabel || (isRtl ? 'پەشیمانبوون' : 'Cancel');
 
                 backdrop.innerHTML = `
                     <div class="custom-modal-card">
@@ -2163,7 +2165,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
         import { getDatabase, ref, get, child, update, remove, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-        import { getAuth, signInWithEmailAndPassword, signInAnonymously, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+        import { getAuth, signInWithEmailAndPassword, signInAnonymously, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
         let firebaseConfig = window.firebaseConfig;
         if (window.firebaseConfigPromise) {
@@ -2319,35 +2321,26 @@
                 clearLoginAttemptState(pendingDept);
                 confirmBtn.disabled = false;
                 document.getElementById("dept-login-modal").style.display = "none";
-                selectedAdminDept = pendingDept;
+                const loggedDept = pendingDept;
                 pendingDept = "";
 
-                document.getElementById("dept-selection").style.display = "none";
-                
-                // ─── Register login session in Firebase ───
-                registerAdminLogin(selectedAdminDept);
-                
-                // Update User Badge in Header
-                const activeUserBadge = document.getElementById("active-user-badge");
-                activeUserBadge.innerHTML = `🔑 ${titles[selectedAdminDept] || selectedAdminDept}`;
-                document.getElementById("header-user-status").style.display = "flex";
-                document.getElementById("btn-logout").style.display = "inline-flex";
-
-                if (selectedAdminDept === 'super_admin') {
-                    document.getElementById("super-admin-workspace").style.display = "block";
-                    // Render password inputs immediately with current cards
-                    renderPasswordInputs(globalClearanceCards);
-                    loadSuperAdminData();
+                const shouldSave = await customConfirm(
+                    "تە دڤێت هژمارا خۆ خەزن بکەی؟\nدەمێ بڕاوزەر یان سیستەمی دگری و دزڤڕییە ڤە، هژمارا تە ڤەکری دمینیت هەتا تو «دەرکەفتن / خروج» لێ بدەی.",
+                    "خەزنکرنا چوونا ژوورێ 💾",
+                    "بەلێ، خەزن بکە",
+                    "نەخێر"
+                );
+                if (shouldSave) {
+                    try {
+                        localStorage.setItem(ADMIN_SAVED_SESSION_KEY, JSON.stringify({ dept: loggedDept, savedAt: Date.now() }));
+                    } catch (e) {}
                 } else {
-                    document.getElementById("admin-workspace").style.display = "grid";
-
-                    if (document.getElementById("result-card").style.display === "flex") {
-                        filterApproveButtons();
-                    }
-                    if (typeof renderStudentLists === "function") {
-                        renderStudentLists();
-                    }
+                    try {
+                        localStorage.removeItem(ADMIN_SAVED_SESSION_KEY);
+                    } catch (e) {}
                 }
+
+                enterAdminWorkspace(loggedDept);
             } else {
                 confirmBtn.disabled = false;
                 errEl.innerText = "❌ پاسوۆردێ تە خەلەتە! تکایە پاسوۆردێ دروست یێ ڤێ پشکێ لێبدە.";
@@ -2379,14 +2372,51 @@
             if (e.key === "Enter") confirmDeptLogin();
         });
 
-        window.backToSelection = function() {
-            // ─── Remove login session from Firebase ───
+        const ADMIN_SAVED_SESSION_KEY = "uod_fm_saved_session";
+
+        function enterAdminWorkspace(dept) {
+            if (!dept) return;
+            selectedAdminDept = dept;
+            document.getElementById("dept-selection").style.display = "none";
+
+            // ─── Register login session in Firebase ───
+            registerAdminLogin(selectedAdminDept);
+
+            // Update User Badge in Header
+            const activeUserBadge = document.getElementById("active-user-badge");
+            if (activeUserBadge) {
+                activeUserBadge.innerHTML = `🔑 ${titles[selectedAdminDept] || selectedAdminDept}`;
+            }
+            document.getElementById("header-user-status").style.display = "flex";
+            document.getElementById("btn-logout").style.display = "inline-flex";
+
+            if (selectedAdminDept === 'super_admin') {
+                document.getElementById("admin-workspace").style.display = "none";
+                document.getElementById("super-admin-workspace").style.display = "block";
+                renderPasswordInputs(globalClearanceCards);
+                loadSuperAdminData();
+            } else {
+                document.getElementById("super-admin-workspace").style.display = "none";
+                document.getElementById("admin-workspace").style.display = "grid";
+
+                if (document.getElementById("result-card").style.display === "flex") {
+                    filterApproveButtons();
+                }
+                if (typeof renderStudentLists === "function") {
+                    renderStudentLists();
+                }
+            }
+        }
+
+        function clearAdminSessionAndExit() {
             if (selectedAdminDept && currentSessionId) {
                 remove(ref(db, `Admin_Sessions/${currentSessionId}`)).catch(() => {});
                 currentSessionId = null;
             }
+            try { localStorage.removeItem(ADMIN_SAVED_SESSION_KEY); } catch (e) {}
             signOut(auth).catch(() => {});
             selectedAdminDept = "";
+            currentSearchId = "";
             document.getElementById("admin-workspace").style.display = "none";
             document.getElementById("super-admin-workspace").style.display = "none";
             document.getElementById("dept-selection").style.display = "grid";
@@ -2394,7 +2424,32 @@
             document.getElementById("empty-state").style.display = "flex";
             document.getElementById("header-user-status").style.display = "none";
             document.getElementById("btn-logout").style.display = "none";
-        };
+        }
+
+        // Restore saved staff/admin session automatically after page reload / browser reopen
+        let didCheckSavedAdminSession = false;
+        onAuthStateChanged(auth, async (user) => {
+            if (didCheckSavedAdminSession) return;
+            didCheckSavedAdminSession = true;
+
+            try {
+                const raw = localStorage.getItem(ADMIN_SAVED_SESSION_KEY);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (!parsed || !parsed.dept) {
+                    localStorage.removeItem(ADMIN_SAVED_SESSION_KEY);
+                    return;
+                }
+                if (!user) {
+                    await ensureAuthenticated();
+                }
+                enterAdminWorkspace(parsed.dept);
+            } catch (e) {
+                console.warn("Could not restore saved admin session:", e);
+            }
+        });
+
+        window.backToSelection = clearAdminSessionAndExit;
 
         function filterApproveButtons() {
             const container = document.getElementById("dynamic-approve-buttons");
@@ -3419,23 +3474,7 @@
         }
         document.getElementById("btn-modal-cancel").addEventListener("click", closeApprovalModal);
 
-        window.logoutAdmin = function() {
-            // ─── Remove login session from Firebase ───
-            if (selectedAdminDept && currentSessionId) {
-                remove(ref(db, `Admin_Sessions/${currentSessionId}`)).catch(() => {});
-                currentSessionId = null;
-            }
-            signOut(auth).catch(() => {});
-            selectedAdminDept = "";
-            currentSearchId = "";
-            document.getElementById("admin-workspace").style.display = "none";
-            document.getElementById("super-admin-workspace").style.display = "none";
-            document.getElementById("dept-selection").style.display = "grid";
-            document.getElementById("result-card").style.display = "none";
-            document.getElementById("empty-state").style.display = "flex";
-            document.getElementById("header-user-status").style.display = "none";
-            document.getElementById("btn-logout").style.display = "none";
-        };
+        window.logoutAdmin = clearAdminSessionAndExit;
 
         // ─── Bulk Reset Functions for HOD and Assistant Dean ───────────────
         window.deleteAllHodStudents = async function() {
