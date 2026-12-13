@@ -7,6 +7,14 @@ self.addEventListener('activate', (event) => {
     event.waitUntil(self.clients.claim());
 });
 
+// Required by Android/Samsung browsers for PWA installability (network-first pass-through)
+self.addEventListener('fetch', (event) => {
+    if (event.request.method !== 'GET') return;
+    event.respondWith(
+        fetch(event.request).catch(() => caches.match(event.request))
+    );
+});
+
 // Handle Notification Click (Focus or open dashboard)
 self.addEventListener('notificationclick', (event) => {
     event.notification.close();
@@ -33,8 +41,8 @@ self.addEventListener('push', (event) => {
     event.waitUntil(
         self.registration.showNotification(payload.title || 'E-Clearance Update', {
             body: payload.body || 'داخوازیا تە هاتە نووکرن.',
-            icon: payload.icon || 'https://cdn-icons-png.flaticon.com/512/190/190411.png',
-            badge: 'https://cdn-icons-png.flaticon.com/512/190/190411.png',
+            icon: payload.icon || './assets/icons/icon-192.png',
+            badge: './assets/icons/icon-192.png',
             vibrate: [200, 100, 200, 100, 300],
             tag: 'clearance-push-' + Date.now(),
             renotify: true,
@@ -50,8 +58,8 @@ self.addEventListener('message', (event) => {
         const { title, body, icon, tag } = event.data;
         self.registration.showNotification(title, {
             body: body,
-            icon: icon || 'https://cdn-icons-png.flaticon.com/512/190/190411.png',
-            badge: 'https://cdn-icons-png.flaticon.com/512/190/190411.png',
+            icon: icon || './assets/icons/icon-192.png',
+            badge: './assets/icons/icon-192.png',
             vibrate: [200, 100, 200, 100, 300],
             tag: tag || 'clearance-notice',
             renotify: true,
