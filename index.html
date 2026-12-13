@@ -425,6 +425,110 @@
             box-shadow: 0 4px 15px rgba(153, 27, 27, 0.25);
             font-weight: 700;
         }
+        .auth-tab.tab-locked {
+            color: #b91c1c;
+            opacity: 0.85;
+        }
+        .auth-tab.tab-locked.active {
+            background: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+            color: #fff;
+            opacity: 1;
+        }
+
+        /* ── Clearance / Registration Closed Notice Styling ── */
+        .clearance-closed-banner {
+            background: linear-gradient(135deg, rgba(254, 226, 226, 0.9), rgba(255, 237, 213, 0.92));
+            border: 1.5px solid rgba(220, 38, 38, 0.3);
+            border-radius: 20px;
+            padding: 16px 18px;
+            margin-bottom: 18px;
+            text-align: center;
+            box-shadow: 0 12px 28px rgba(153, 27, 27, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+            animation: closedBannerIn 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .clearance-closed-banner::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #dc2626, #ea580c, #dc2626);
+        }
+        @keyframes closedBannerIn {
+            from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .closed-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 13px;
+            border-radius: 999px;
+            background: rgba(220, 38, 38, 0.12);
+            border: 1px solid rgba(220, 38, 38, 0.28);
+            color: #991b1b;
+            font-size: 0.78rem;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+        .closed-pulse-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #dc2626;
+            box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.65);
+            animation: closedPulse 1.8s infinite;
+        }
+        @keyframes closedPulse {
+            0% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.65); }
+            70% { box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0); }
+        }
+        .closed-banner-title {
+            color: #991b1b;
+            font-size: 1.05rem;
+            font-weight: 800;
+            margin: 0 0 4px 0;
+            line-height: 1.45;
+        }
+        .closed-banner-msg {
+            color: #7c2d12;
+            font-size: 0.94rem;
+            font-weight: 700;
+            margin: 0 0 6px 0;
+            line-height: 1.5;
+        }
+        .closed-banner-note {
+            color: #9a3412;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin: 0;
+            opacity: 0.9;
+            line-height: 1.5;
+        }
+        .register-closed-panel {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(254, 226, 226, 0.68));
+            border: 1.5px solid rgba(220, 38, 38, 0.25);
+            border-radius: 22px;
+            padding: 28px 20px;
+            text-align: center;
+            box-shadow: 0 14px 32px rgba(153, 27, 27, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+            animation: closedBannerIn 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .closed-shield-icon {
+            width: 66px;
+            height: 66px;
+            margin: 0 auto 14px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, rgba(220, 38, 38, 0.15), rgba(234, 88, 12, 0.15));
+            border: 1px solid rgba(220, 38, 38, 0.28);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            box-shadow: 0 8px 20px rgba(220, 38, 38, 0.15);
+        }
         
         /* ── Custom Modal for Verification ── */
         .custom-modal {
@@ -554,7 +658,7 @@
             .login-input { font-size: 16px; padding: 12px 14px; }
             .btn-primary { padding: 13px; font-size: 0.97rem; }
             /* Stack dept + stage dropdowns on mobile */
-            #register-container > div[style*="display: flex"] {
+            #register-form-fields > div[style*="display: flex"] {
                 flex-direction: column !important;
                 gap: 12px !important;
             }
@@ -731,43 +835,124 @@
             to   { opacity: 1; transform: translateY(0); }
         }
 
-        /* Contact form inside drawer */
-        .drawer-input {
-            width: 100%;
-            padding: 11px 14px;
-            border-radius: 12px;
-            border: 1px solid rgba(120,50,10,0.18);
-            background: rgba(255,255,255,0.75);
+        /* Contact & Feedback channel cards inside drawer */
+        .contact-feedback-box {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 4px 2px 6px;
+        }
+        .contact-notice-card {
+            background: linear-gradient(135deg, rgba(234, 88, 12, 0.1), rgba(153, 27, 27, 0.06));
+            border: 1px solid rgba(234, 88, 12, 0.22);
+            border-radius: 14px;
+            padding: 12px 13px;
+            text-align: center;
+            box-shadow: 0 4px 14px rgba(153, 27, 27, 0.06);
+        }
+        .contact-notice-title {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: #7c2d12;
+            line-height: 1.7;
+            margin: 0;
+        }
+        .contact-notice-sub {
+            font-size: 0.74rem;
+            font-weight: 500;
+            color: #9a3412;
+            opacity: 0.85;
+            margin: 4px 0 0;
+        }
+        .contact-channels {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .contact-channel-btn {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 11px 12px;
+            border-radius: 14px;
+            text-decoration: none;
+            background: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(120, 50, 10, 0.1);
+            box-shadow: 0 4px 12px rgba(120, 50, 10, 0.06);
+            transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background 0.22s ease;
             color: #431407;
-            font-family: inherit;
-            font-size: 0.9rem;
-            box-sizing: border-box;
-            margin-bottom: 10px;
-            text-align: right;
-            resize: none;
-            transition: all 0.3s;
         }
-        .drawer-input:focus {
-            outline: none;
-            border-color: #ea580c;
-            box-shadow: 0 0 10px rgba(234,88,12,0.18);
-            background: #fff;
+        .contact-channel-btn:hover {
+            transform: translateY(-2px);
+            background: #ffffff;
         }
-        .drawer-send-btn {
-            width: 100%;
-            padding: 12px;
-            border-radius: 12px;
-            background: linear-gradient(135deg, #991b1b, #7f1d1d);
+        .contact-channel-btn.channel-tg:hover {
+            border-color: rgba(0, 136, 204, 0.45);
+            box-shadow: 0 8px 18px rgba(0, 136, 204, 0.16);
+        }
+        .contact-channel-btn.channel-wa:hover {
+            border-color: rgba(37, 211, 102, 0.48);
+            box-shadow: 0 8px 18px rgba(37, 211, 102, 0.16);
+        }
+        .contact-channel-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
             color: #fff;
-            font-weight: 800;
-            font-size: 0.95rem;
-            border: none;
-            cursor: pointer;
-            font-family: inherit;
-            transition: all 0.3s;
-            box-shadow: 0 5px 15px rgba(153,27,27,0.25);
         }
-        .drawer-send-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(153,27,27,0.35); }
+        .channel-tg .contact-channel-icon {
+            background: linear-gradient(135deg, #229ED9, #0077b5);
+            box-shadow: 0 4px 10px rgba(0, 136, 204, 0.28);
+        }
+        .channel-wa .contact-channel-icon {
+            background: linear-gradient(135deg, #25D366, #128C7E);
+            box-shadow: 0 4px 10px rgba(37, 211, 102, 0.28);
+        }
+        .contact-channel-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+            flex: 1;
+        }
+        .contact-channel-name {
+            font-size: 0.88rem;
+            font-weight: 800;
+            color: #431407;
+        }
+        .contact-channel-handle {
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: #78350f;
+            opacity: 0.78;
+            direction: ltr;
+            unicode-bidi: embed;
+            text-align: right;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-family: 'Outfit', sans-serif;
+        }
+        html[dir="ltr"] .contact-channel-handle {
+            text-align: left;
+        }
+        .contact-channel-arrow {
+            font-size: 0.9rem;
+            font-weight: 700;
+            opacity: 0.45;
+            transition: transform 0.22s ease, opacity 0.22s ease;
+        }
+        .contact-channel-btn:hover .contact-channel-arrow {
+            opacity: 0.95;
+            transform: translateX(-3px);
+        }
+        html[dir="ltr"] .contact-channel-btn:hover .contact-channel-arrow {
+            transform: translateX(3px);
+        }
 
         /* About card premium dark layout */
         .about-dev-card {
@@ -912,15 +1097,6 @@
             background: rgba(37, 211, 102, 0.2);
             transform: translateY(-2px);
         }
-        .link-email {
-            background: rgba(59, 130, 246, 0.1);
-            color: #60a5fa;
-            border: 1px solid rgba(59, 130, 246, 0.2);
-        }
-        .link-email:hover {
-            background: rgba(59, 130, 246, 0.2);
-            transform: translateY(-2px);
-        }
         .link-telegram {
             background: rgba(0, 136, 204, 0.1);
             color: #0088cc;
@@ -972,14 +1148,36 @@
             </div>
             <!-- Contact Sub-panel -->
             <div class="drawer-sub" id="sub-contact">
-                <p style="font-size:0.82rem;color:#9a3412;padding:8px 6px 10px;margin:0;line-height:1.7;" id="contact-desc">
-                هەر (پسیار، پێشینار) هەبیت تکایە بنڤیسە، وەلامێ تە دێ هێتە دان 💬
-                </p>
-                <input  class="drawer-input" id="contact-name-input"   type="text"     placeholder="ناڤێ تە..." />
-                <input  class="drawer-input" id="contact-phone-input"  type="tel"      placeholder="ڕەقەمێ مۆبایلێ..." style="text-align:center;" />
-                <textarea class="drawer-input" id="contact-msg-input" rows="3"        placeholder="پەیامێ تە..."></textarea>
-                <button class="drawer-send-btn" id="btn-send-feedback" onclick="sendFeedback()">📨 <span id="lbl-send">ناردن</span></button>
-                <div id="feedback-success" style="display:none;text-align:center;padding:10px;color:#16a34a;font-weight:700;font-size:0.9rem;margin-top:6px;">✅ <span id="lbl-sent-ok">پەیامێ تە هاتە ناردن، سوپاس! 🙏</span></div>
+                <div class="contact-feedback-box">
+                    <div class="contact-notice-card">
+                        <p class="contact-notice-title" id="contact-desc">
+                            هەر ئاریشەک / پسیار / پێشنیار هەبیت تکایە مە ئاگەهداربکە 💬
+                        </p>
+                        <p class="contact-notice-sub">ب رێکا تێلەگرام یان وەتسئەپی پەیوەندیێ بمە بکە ✨</p>
+                    </div>
+                    <div class="contact-channels">
+                        <a class="contact-channel-btn channel-tg" id="contact-telegram-btn" href="https://t.me/Muhamadsalm" target="_blank" rel="noopener noreferrer">
+                            <div class="contact-channel-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z"/></svg>
+                            </div>
+                            <div class="contact-channel-info">
+                                <span class="contact-channel-name">Telegram • تێلەگرام</span>
+                                <span class="contact-channel-handle">t.me/Muhamadsalm</span>
+                            </div>
+                            <span class="contact-channel-arrow">↗</span>
+                        </a>
+                        <a class="contact-channel-btn channel-wa" id="contact-whatsapp-btn" href="https://wa.me/9647501065299?s=p" target="_blank" rel="noopener noreferrer">
+                            <div class="contact-channel-icon" aria-hidden="true">
+                                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.79 14.12c-.24.68-1.41 1.3-1.95 1.38-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5.01-4.37-5.16-4.57-.15-.2-1.23-1.64-1.23-3.13s.78-2.22 1.06-2.52c.28-.3.6-.38.8-.38.2 0 .4.01.58.02.18.01.43-.07.67.51.24.58.83 2.02.9 2.17.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.38-.45.51-.15.15-.31.31-.13.61.18.3.78 1.29 1.68 2.09 1.15 1.03 2.12 1.35 2.42 1.5.3.15.48.13.66-.08.18-.2.76-.88.96-1.19.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.22.58.35.08.13.08.75-.16 1.43z"/></svg>
+                            </div>
+                            <div class="contact-channel-info">
+                                <span class="contact-channel-name">WhatsApp • وەتسئەپ</span>
+                                <span class="contact-channel-handle">+964 750 106 5299</span>
+                            </div>
+                            <span class="contact-channel-arrow">↗</span>
+                        </a>
+                    </div>
+                </div>
             </div>
 
         </div>
@@ -1042,9 +1240,8 @@
 
                     <!-- Social / Contact Links -->
                     <div class="about-dev-links">
-                        <button class="about-link-btn link-whatsapp" id="dev-whatsapp-btn">💬 <span id="lbl-wa">WhatsApp</span></button>
-                        <button class="about-link-btn link-telegram" id="dev-telegram-btn">✈️ <span id="lbl-tg">Telegram</span></button>
-                        <button class="about-link-btn link-email" id="dev-email-btn">✉️ <span id="lbl-email">Email</span></button>
+                        <a class="about-link-btn link-telegram" id="dev-telegram-btn" href="https://t.me/Muhamadsalm" target="_blank" rel="noopener noreferrer">✈️ <span id="lbl-tg">Telegram</span></a>
+                        <a class="about-link-btn link-whatsapp" id="dev-whatsapp-btn" href="https://wa.me/9647501065299?s=p" target="_blank" rel="noopener noreferrer">💬 <span id="lbl-wa">WhatsApp</span></a>
                     </div>
 
                     <!-- System Version -->
@@ -1165,6 +1362,17 @@
             <h2 id="main-title" style="color: #7c2d12; margin-bottom: 5px; font-size: 1.8rem; font-weight: 800;">سیستەمێ گەردەن ئازاکرنێ</h2>
             <p id="college-sub" style="color: #9a3412; margin-bottom: 15px; font-size: 0.95rem; font-weight: 500;">کۆلیژا کارگێڕی و ئابووری - زانکۆیا دهۆک</p>
 
+            <!-- 🔒 Closed Registration / Clearance Notice Banner -->
+            <div id="clearance-closed-banner" class="clearance-closed-banner" style="display: none;">
+                <div class="closed-status-pill">
+                    <span class="closed-pulse-dot"></span>
+                    <span id="closed-banner-pill-text">🔒 ئاگاداری • هاتە گرتن</span>
+                </div>
+                <h3 id="closed-banner-title" class="closed-banner-title">نوکەدا هاتە گرتن (گەردەن ئازاکرن)</h3>
+                <p id="closed-banner-msg" class="closed-banner-msg">تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی</p>
+                <p id="closed-banner-note" class="closed-banner-note">دروستکرنا هژمارا نوو دەمکی هاتییە گرتن • هژمارێن بەرێ هەی دشێن بچنە ژوور.</p>
+            </div>
+
             <!-- ── Tabs to Switch Between Login and Register ── -->
             <div class="auth-tabs">
                 <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">چوونەژوورێ</button>
@@ -1191,6 +1399,7 @@
 
             <!-- 📝 Register Container -->
             <div id="register-container" style="display: none;">
+                <div id="register-form-fields">
                 <div class="form-group">
                     <label id="label-student-name">👤 ناڤێ سێیانی یێ قوتابی:</label>
                     <input type="text" id="student-name" class="login-input" placeholder="ناڤێ خۆ یێ دروست بنڤێسه">
@@ -1261,6 +1470,20 @@
                 </div>
 
                 <button id="btn-register" class="btn-primary" style="margin-top: 15px;">💬 دروستکرنا هژمارێ </button>
+                </div>
+
+                <!-- 🔒 Closed Panel inside Register Tab -->
+                <div id="register-closed-panel" class="register-closed-panel" style="display: none;">
+                    <div class="closed-shield-icon">🔒</div>
+                    <div class="closed-status-pill">
+                        <span class="closed-pulse-dot"></span>
+                        <span id="reg-closed-pill-text">🔒 ئاگاداری • هاتە گرتن</span>
+                    </div>
+                    <h3 id="reg-closed-title" class="closed-banner-title" style="font-size: 1.15rem; margin-top: 6px;">نوکەدا هاتە گرتن (گەردەن ئازاکرن)</h3>
+                    <p id="reg-closed-msg" class="closed-banner-msg" style="font-size: 1rem;">تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی</p>
+                    <p id="reg-closed-note" class="closed-banner-note" style="margin-bottom: 18px;">دروستکرنا هژمارا نوو دەمکی هاتییە گرتن ژ لایێ رێڤەبەریێ ڤە. ئەگەر تە بەرێ هژمار هەبیت، دێ شێی ب رێکا چوونەژوورێ بچیە ژوور.</p>
+                    <button type="button" id="btn-closed-back-login" class="btn-primary" onclick="switchTab('login')">🚪 چوونەژوورێ</button>
+                </div>
             </div>
         </div>
 
@@ -1374,7 +1597,12 @@
                 alertShortPassword: "❌ پاسوۆرد نابیت کێمتر بیت ژ ٨ کاراکتەران/ژماران!",
                 alertWeakPassword: "⚠️ ئەڤ پاسوۆردە یێ هەری ساناهییە! هیڤییە پاسوۆردەکێ زەحمەتتر و بەهێزتر بنڤێسە (پیت و ژمارەیان تێکەڵ بکە).",
                 alertTripleName: "❌ هیڤییە ناڤێ خۆ یێ سێیانی (کێمتر نەبیت ژ سێ ناڤان) بنڤێسە!",
-                alertSearching: "🔍 گەریان د داتابەیسێ دا..."
+                alertSearching: "🔍 گەریان د داتابەیسێ دا...",
+                closedPill: "🔒 ئاگاداری • هاتە گرتن",
+                closedTitle: "نوکەدا هاتە گرتن (گەردەن ئازاکرن)",
+                closedMsg: "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی",
+                closedNote: "دروستکرنا هژمارا نوو دەمکی هاتییە گرتن ژ لایێ رێڤەبەریێ ڤە. ئەگەر تە بەرێ هژمار هەبیت، دێ شێی بچییە ژوور.",
+                closedBackToLogin: "🚪 زڤڕین بۆ چوونەژوورێ"
             },
             en: {
                 loginTitle: "UoD E-Clearance - Secure Login",
@@ -1427,7 +1655,12 @@
                 alertShortPassword: "❌ Password must be at least 8 characters long!",
                 alertWeakPassword: "⚠️ This password is too simple! Please create a stronger password (combine letters and numbers).",
                 alertTripleName: "❌ Please enter your full triple name (at least 3 names)!",
-                alertSearching: "🔍 Searching in database..."
+                alertSearching: "🔍 Searching in database...",
+                closedPill: "🔒 Notice • Currently Closed",
+                closedTitle: "Clearance Registration Closed",
+                closedMsg: "You cannot request clearance right now.",
+                closedNote: "New account creation is temporarily closed by administration. Existing accounts can still sign in.",
+                closedBackToLogin: "🚪 Back to Login"
             },
             ar: {
                 loginTitle: "UoD براءة الذمة - تسجيل دخول آمن",
@@ -1480,7 +1713,12 @@
                 alertShortPassword: "❌ يجب أن لا تقل كلمة المرور عن ٨ أحرف أو أرقام!",
                 alertWeakPassword: "⚠️ كلمة المرور هذه سهلة جداً! يرجى اختيار كلمة مرور أكثر قوة وتأكيداً (مزج من الأحرف والأرقام).",
                 alertTripleName: "❌ يرجى إدخال اسمك الثلاثي (ثلاثة أسماء على الأقل)!",
-                alertSearching: "🔍 جارٍ البحث في قاعدة البيانات..."
+                alertSearching: "🔍 جارٍ البحث في قاعدة البيانات...",
+                closedPill: "🔒 تنبيه • مغلق حالياً",
+                closedTitle: "تم إغلاق براءة الذمة حالياً",
+                closedMsg: "لا يمكنك تقديم طلب براءة الذمة في الوقت الحالي.",
+                closedNote: "إنشاء الحسابات الجديدة مغلق مؤقتاً من قبل الإدارة. إذا كان لديك حساب مسبق، يمكنك تسجيل الدخول.",
+                closedBackToLogin: "🚪 العودة إلى تسجيل الدخول"
             }
         };
 
@@ -1667,6 +1905,67 @@
             else if(currentStageVal === 'قۆناغا 2') stageText = T.stage2;
             else if(currentStageVal === 'قۆناغا 3') stageText = T.stage3;
             document.getElementById('stage-display').querySelector('span').innerText = stageText;
+
+            if (typeof window.applyRegistrationLockUI === 'function') {
+                window.applyRegistrationLockUI();
+            }
+        };
+
+        window.registrationLockConfig = {
+            isClosed: false,
+            titleKu: "نوکەدا هاتە گرتن (گەردەن ئازاکرن)",
+            messageKu: "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی"
+        };
+
+        window.getRegistrationClosedAlertText = function() {
+            const T = i18n[currentLang] || i18n.ku;
+            const cfg = window.registrationLockConfig || {};
+            const title = (currentLang === 'ku' && cfg.titleKu) ? cfg.titleKu : T.closedTitle;
+            const msg = (currentLang === 'ku' && cfg.messageKu) ? cfg.messageKu : T.closedMsg;
+            return `🔒 ${title}\n${msg}`;
+        };
+
+        window.applyRegistrationLockUI = function() {
+            const cfg = window.registrationLockConfig || {};
+            const isClosed = Boolean(cfg.isClosed);
+            const T = i18n[currentLang] || i18n.ku;
+
+            const titleText = (currentLang === 'ku' && cfg.titleKu) ? cfg.titleKu : T.closedTitle;
+            const msgText = (currentLang === 'ku' && cfg.messageKu) ? cfg.messageKu : T.closedMsg;
+
+            const banner = document.getElementById('clearance-closed-banner');
+            const formFields = document.getElementById('register-form-fields');
+            const closedPanel = document.getElementById('register-closed-panel');
+            const tabRegister = document.getElementById('tab-register');
+
+            if (document.getElementById('closed-banner-pill-text')) document.getElementById('closed-banner-pill-text').innerText = T.closedPill;
+            if (document.getElementById('closed-banner-title')) document.getElementById('closed-banner-title').innerText = titleText;
+            if (document.getElementById('closed-banner-msg')) document.getElementById('closed-banner-msg').innerText = msgText;
+            if (document.getElementById('closed-banner-note')) document.getElementById('closed-banner-note').innerText = T.closedNote;
+
+            if (document.getElementById('reg-closed-pill-text')) document.getElementById('reg-closed-pill-text').innerText = T.closedPill;
+            if (document.getElementById('reg-closed-title')) document.getElementById('reg-closed-title').innerText = titleText;
+            if (document.getElementById('reg-closed-msg')) document.getElementById('reg-closed-msg').innerText = msgText;
+            if (document.getElementById('reg-closed-note')) document.getElementById('reg-closed-note').innerText = T.closedNote;
+            if (document.getElementById('btn-closed-back-login')) document.getElementById('btn-closed-back-login').innerText = T.closedBackToLogin;
+
+            if (isClosed) {
+                if (banner) banner.style.display = 'block';
+                if (formFields) formFields.style.display = 'none';
+                if (closedPanel) closedPanel.style.display = 'block';
+                if (tabRegister) {
+                    tabRegister.classList.add('tab-locked');
+                    tabRegister.innerText = `🔒 ${T.tabRegister}`;
+                }
+            } else {
+                if (banner) banner.style.display = 'none';
+                if (formFields) formFields.style.display = 'block';
+                if (closedPanel) closedPanel.style.display = 'none';
+                if (tabRegister) {
+                    tabRegister.classList.remove('tab-locked');
+                    tabRegister.innerText = T.tabRegister;
+                }
+            }
         };
 
         // Initialize language
@@ -1898,6 +2197,35 @@
             }
         });
 
+        // Sync Registration Lock status from Firebase System_Settings/Registration
+        onValue(ref(db, 'System_Settings/Registration'), (snapshot) => {
+            if (snapshot.exists()) {
+                const data = snapshot.val();
+                window.registrationLockConfig = {
+                    isClosed: Boolean(data.isClosed),
+                    titleKu: data.titleKu || "نوکەدا هاتە گرتن (گەردەن ئازاکرن)",
+                    messageKu: data.messageKu || "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی"
+                };
+            } else {
+                window.registrationLockConfig = {
+                    isClosed: false,
+                    titleKu: "نوکەدا هاتە گرتن (گەردەن ئازاکرن)",
+                    messageKu: "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی"
+                };
+            }
+
+            if (window.registrationLockConfig.isClosed) {
+                const otpModal = document.getElementById("otp-modal");
+                const smsBanner = document.getElementById("sms-banner");
+                if (otpModal) otpModal.style.display = "none";
+                if (smsBanner) smsBanner.classList.remove("show");
+                generatedOtpCode = "";
+                registrationDataTemp = null;
+            }
+
+            window.applyRegistrationLockUI();
+        });
+
         // 🛡️ Security & helper functions (normalizeStudentName, getLoginAttemptState, hashPassword, etc.) loaded via ./assets/js/app-sec.js
 
         // 🚪 LOGIN PROCESS - Search by Name
@@ -2048,6 +2376,24 @@
 
         // 💬 REGISTER PROCESS (Generates OTP)
         document.getElementById("btn-register").addEventListener("click", async () => {
+            if (window.registrationLockConfig && window.registrationLockConfig.isClosed) {
+                window.applyRegistrationLockUI();
+                return customAlert(window.getRegistrationClosedAlertText());
+            }
+            try {
+                const regSnap = await get(ref(db, 'System_Settings/Registration'));
+                if (regSnap.exists() && regSnap.val().isClosed) {
+                    const data = regSnap.val();
+                    window.registrationLockConfig = {
+                        isClosed: true,
+                        titleKu: data.titleKu || "نوکەدا هاتە گرتن (گەردەن ئازاکرن)",
+                        messageKu: data.messageKu || "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی"
+                    };
+                    window.applyRegistrationLockUI();
+                    return customAlert(window.getRegistrationClosedAlertText());
+                }
+            } catch (e) {}
+
             const name = document.getElementById("student-name").value.trim();
             const phone = document.getElementById("student-phone").value.trim();
             const dept = document.getElementById("student-dept").value;
@@ -2139,6 +2485,32 @@
 
         // Verify OTP
         document.getElementById("btn-verify-otp").addEventListener("click", async () => {
+            if (window.registrationLockConfig && window.registrationLockConfig.isClosed) {
+                document.getElementById("otp-modal").style.display = "none";
+                document.getElementById("sms-banner").classList.remove("show");
+                generatedOtpCode = "";
+                registrationDataTemp = null;
+                window.applyRegistrationLockUI();
+                return customAlert(window.getRegistrationClosedAlertText());
+            }
+            try {
+                const regSnap = await get(ref(db, 'System_Settings/Registration'));
+                if (regSnap.exists() && regSnap.val().isClosed) {
+                    const regData = regSnap.val();
+                    window.registrationLockConfig = {
+                        isClosed: true,
+                        titleKu: regData.titleKu || "نوکەدا هاتە گرتن (گەردەن ئازاکرن)",
+                        messageKu: regData.messageKu || "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی"
+                    };
+                    document.getElementById("otp-modal").style.display = "none";
+                    document.getElementById("sms-banner").classList.remove("show");
+                    generatedOtpCode = "";
+                    registrationDataTemp = null;
+                    window.applyRegistrationLockUI();
+                    return customAlert(window.getRegistrationClosedAlertText());
+                }
+            } catch (e) {}
+
             const enteredOtp = document.getElementById("otp-input").value.trim();
             const errorSpan = document.getElementById("otp-error");
 
@@ -2205,37 +2577,32 @@
             });
         }
 
-        window.sendFeedback = function() {
-            const name = document.getElementById("contact-name-input").value.trim();
-            const phone = document.getElementById("contact-phone-input").value.trim();
-            const msg = document.getElementById("contact-msg-input").value.trim();
-
-            if (!name || !phone || !msg) {
-                return customAlert(currentLang === 'en' ? 'Please fill in all fields!' : (currentLang === 'ar' ? 'يرجى ملء جميع الحقول!' : 'تکایە هەمی خانان پڕ بکە!'));
-            }
-
-            const feedbackId = phone + "_" + Date.now();
-            set(ref(db, 'Feedbacks/' + feedbackId), {
-                name: name,
-                phone: phone,
-                message: msg,
-                timestamp: new Date().toISOString()
-            }).then(() => {
-                document.getElementById('contact-name-input').value = '';
-                document.getElementById('contact-phone-input').value = '';
-                document.getElementById('contact-msg-input').value = '';
-                document.getElementById('feedback-success').style.display = 'block';
-                setTimeout(() => {
-                    document.getElementById('feedback-success').style.display = 'none';
-                }, 5000);
-            }).catch(err => {
-                console.error(err);
-                customAlert('Error: ' + err.message);
-            });
-        };
-
         setupCustomDropdown('dept-display', 'dept-options', 'student-dept');
         setupCustomDropdown('stage-display', 'stage-options', 'student-stage');
+
+        const DEFAULT_TELEGRAM_URL = "https://t.me/Muhamadsalm";
+        const DEFAULT_WHATSAPP_URL = "https://wa.me/9647501065299?s=p";
+
+        function formatWhatsappUrl(raw) {
+            const link = (raw || "").trim();
+            if (!link || link === "9647501065299") return DEFAULT_WHATSAPP_URL;
+            if (/^\d+$/.test(link)) return "https://wa.me/" + link;
+            if (link.startsWith("+") || link.startsWith("00")) {
+                return "https://wa.me/" + link.replace(/\+/g, '').replace(/^00/, '');
+            }
+            if (!link.startsWith("http://") && !link.startsWith("https://")) {
+                return "https://wa.me/" + link;
+            }
+            return link;
+        }
+
+        function formatTelegramUrl(raw) {
+            const link = (raw || "").trim();
+            if (!link) return DEFAULT_TELEGRAM_URL;
+            if (link.startsWith("http://") || link.startsWith("https://")) return link;
+            if (link.startsWith("t.me/")) return "https://" + link;
+            return "https://t.me/" + link.replace(/^@/, '');
+        }
 
         // Sync developer info from Firebase Realtime Database
         onValue(ref(db, 'System_Settings/Developer'), (snapshot) => {
@@ -2247,9 +2614,8 @@
             const institution = devData.institution || "University of Duhok";
             const department = devData.department || "Statistics Department";
             const avatarUrl = devData.avatarUrl || "";
-            const whatsapp = devData.whatsapp || "9647501065299";
-            const email = devData.email || "dev@uod.ac";
-            const telegram = devData.telegram || "https://t.me/Muhamadsalm";
+            const whatsappUrl = formatWhatsappUrl(devData.whatsapp);
+            const telegramUrl = formatTelegramUrl(devData.telegram);
             const version = devData.version || "v2.0 — 2026";
 
             // Update DOM elements
@@ -2270,53 +2636,16 @@
                 avatarContainer.innerHTML = defaultSvg;
             }
 
-            // Update Links
+            // Sync Telegram & WhatsApp links in both About Developer and Contact & Feedback
             const waBtn = document.getElementById("dev-whatsapp-btn");
-            if (waBtn) {
-                waBtn.onclick = (e) => {
-                    if (e) e.stopPropagation();
-                    let link = (whatsapp || "").trim();
-                    if (!link) link = "9647501065299";
-                    if (/^\d+$/.test(link)) {
-                        link = "https://wa.me/" + link;
-                    } else if (link.startsWith("+") || link.startsWith("00")) {
-                        link = "https://wa.me/" + link.replace(/\+/g, '').replace(/^00/, '');
-                    } else if (!link.startsWith("http://") && !link.startsWith("https://")) {
-                        link = "https://wa.me/" + link;
-                    }
-                    window.open(link, '_blank');
-                };
-            }
+            if (waBtn) waBtn.href = whatsappUrl;
+            const contactWaBtn = document.getElementById("contact-whatsapp-btn");
+            if (contactWaBtn) contactWaBtn.href = whatsappUrl;
 
             const tgBtn = document.getElementById("dev-telegram-btn");
-            if (tgBtn) {
-                tgBtn.onclick = (e) => {
-                    if (e) e.stopPropagation();
-                    let link = (telegram || "").trim();
-                    if (!link) link = "https://t.me/Muhamadsalm";
-                    if (!link.startsWith("http://") && !link.startsWith("https://")) {
-                        if (link.startsWith("t.me/")) {
-                            link = "https://" + link;
-                        } else {
-                            link = "https://t.me/" + link.replace(/^@/, '');
-                        }
-                    }
-                    window.open(link, '_blank');
-                };
-            }
-
-            const mailBtn = document.getElementById("dev-email-btn");
-            if (mailBtn) {
-                mailBtn.onclick = (e) => {
-                    if (e) e.stopPropagation();
-                    let link = (email || "").trim();
-                    if (!link) link = "dev@uod.ac";
-                    if (!link.startsWith("mailto:") && link.includes("@")) {
-                        link = "mailto:" + link;
-                    }
-                    window.open(link, '_blank');
-                };
-            }
+            if (tgBtn) tgBtn.href = telegramUrl;
+            const contactTgBtn = document.getElementById("contact-telegram-btn");
+            if (contactTgBtn) contactTgBtn.href = telegramUrl;
         });
 
         document.addEventListener('click', () => {
