@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>UoD E-Clearance - چوونەژوورێ ب پاراستن</title>
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" href="./favicon.png">
+    <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
+    <meta name="theme-color" content="#040714">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="E-Clearance">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Vazirmatn:wght@300;400;500;600;700;800&display=swap');
 
@@ -1346,6 +1354,11 @@
         </div>
 
         <!-- Footer -->
+        <div id="drawer-install-section" style="display:none;padding:0 18px 14px;">
+            <button type="button" id="btn-install-pwa" onclick="installPWA()" style="width:100%;padding:12px 14px;border-radius:14px;border:1px solid rgba(0,136,204,0.28);background:linear-gradient(135deg,#0ea5e9,#0284c7);color:#fff;font-family:inherit;font-weight:800;font-size:0.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 6px 18px rgba(2,132,199,0.28);">
+                📲 دامەزراندن وەکی ئەپلیکەیشن
+            </button>
+        </div>
         <div style="margin-top:auto;padding:18px 20px;border-top:1px solid rgba(120,50,10,0.1);text-align:center;">
             <div style="font-size:0.75rem;color:#9a3412;opacity:0.6;" id="drawer-footer">UoD E-clearance © 2026</div>
         </div>
@@ -2890,6 +2903,38 @@
         window.addEventListener('DOMContentLoaded', () => {
             createFallingLeaves();
         });
+
+        // PWA Service Worker & Samsung/Android Install Prompt Support
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./sw.js').catch((err) => {
+                console.warn('Service Worker registration failed:', err);
+            });
+        }
+
+        let deferredInstallPrompt = null;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            const installSec = document.getElementById('drawer-install-section');
+            if (installSec) installSec.style.display = 'block';
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            const installSec = document.getElementById('drawer-install-section');
+            if (installSec) installSec.style.display = 'none';
+        });
+
+        window.installPWA = async function() {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            try {
+                await deferredInstallPrompt.userChoice;
+            } catch (e) {}
+            deferredInstallPrompt = null;
+            const installSec = document.getElementById('drawer-install-section');
+            if (installSec) installSec.style.display = 'none';
+        };
     </script>
 
 </body>
