@@ -1,17 +1,17 @@
 // UoD E-Clearance Service Worker for PWA Installability & Notifications
-const SHELL_CACHE = 'uod-eclearance-v2';
+const SHELL_CACHE = 'uod-eclearance-v3';
 const SHELL_ASSETS = [
     '/',
     '/manifest.json',
     '/favicon.png',
-    '/assets/icons/icon-192.png',
-    '/assets/icons/icon-512.png'
+    '/icon-192.png',
+    '/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(SHELL_CACHE)
-            .then((cache) => cache.addAll(SHELL_ASSETS))
+            .then((cache) => Promise.allSettled(SHELL_ASSETS.map((url) => cache.add(url))))
             .catch(() => {})
             .then(() => self.skipWaiting())
     );
@@ -74,8 +74,8 @@ self.addEventListener('push', (event) => {
     event.waitUntil(
         self.registration.showNotification(payload.title || 'E-Clearance Update', {
             body: payload.body || 'داخوازیا تە هاتە نووکرن.',
-            icon: payload.icon || '/assets/icons/icon-192.png',
-            badge: '/assets/icons/icon-192.png',
+            icon: payload.icon || '/icon-192.png',
+            badge: '/icon-192.png',
             vibrate: [200, 100, 200, 100, 300],
             tag: 'clearance-push-' + Date.now(),
             renotify: true,
@@ -91,8 +91,8 @@ self.addEventListener('message', (event) => {
         const { title, body, icon, tag } = event.data;
         self.registration.showNotification(title, {
             body: body,
-            icon: icon || '/assets/icons/icon-192.png',
-            badge: '/assets/icons/icon-192.png',
+            icon: icon || '/icon-192.png',
+            badge: '/icon-192.png',
             vibrate: [200, 100, 200, 100, 300],
             tag: tag || 'clearance-notice',
             renotify: true,
