@@ -1112,9 +1112,103 @@
             margin-top: 12px;
             font-family: 'Outfit', sans-serif;
         }
+
+        /* ── Full-Site Lock Overlay (Hides entire site including settings) ── */
+        body.site-locked {
+            overflow: hidden !important;
+            background: #070b14 !important;
+        }
+        body.site-locked > *:not(#site-closed-overlay) {
+            display: none !important;
+        }
+        #site-closed-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 99999999;
+            background: radial-gradient(circle at 50% 18%, rgba(220, 38, 38, 0.22), transparent 55%),
+                        radial-gradient(circle at 80% 85%, rgba(234, 88, 12, 0.14), transparent 50%),
+                        linear-gradient(160deg, #0b1120 0%, #060913 100%);
+            color: #f8fafc;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            text-align: center;
+            direction: rtl;
+        }
+        body.site-locked #site-closed-overlay {
+            display: flex !important;
+        }
+        .site-closed-card {
+            width: 100%;
+            max-width: 500px;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            border-radius: 26px;
+            padding: 36px 26px 30px;
+            box-shadow: 0 28px 65px rgba(0, 0, 0, 0.72), 0 0 50px rgba(239, 68, 68, 0.15);
+        }
+        .site-closed-icon {
+            width: 78px;
+            height: 78px;
+            margin: 0 auto 18px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.3rem;
+            background: radial-gradient(circle, rgba(239, 68, 68, 0.28), rgba(239, 68, 68, 0.08));
+            border: 1.5px solid rgba(248, 113, 113, 0.48);
+            box-shadow: 0 0 28px rgba(239, 68, 68, 0.28);
+        }
+        .site-closed-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: rgba(239, 68, 68, 0.16);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            color: #fca5a5;
+            font-size: 0.78rem;
+            font-weight: 800;
+            margin-bottom: 14px;
+        }
+        .site-closed-title {
+            margin: 0 0 12px;
+            font-size: 1.48rem;
+            font-weight: 900;
+            color: #ffffff;
+            line-height: 1.5;
+        }
+        .site-closed-msg {
+            margin: 0 0 18px;
+            font-size: 0.96rem;
+            color: #cbd5e1;
+            line-height: 1.85;
+        }
+        .site-closed-footer {
+            padding-top: 14px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 0.78rem;
+            color: #94a3b8;
+        }
     </style>
 </head>
 <body>
+
+    <!-- 🛑 Full-Site Closed Overlay -->
+    <div id="site-closed-overlay" role="alertdialog" aria-modal="true" aria-labelledby="site-closed-title">
+        <div class="site-closed-card">
+            <div class="site-closed-icon">🔒</div>
+            <div class="site-closed-pill">ئاگاداری • سیستەم گرتییە</div>
+            <h2 class="site-closed-title" id="site-closed-title">گەردەن ئازاکرن نوکە هاتە گرتن</h2>
+            <p class="site-closed-msg" id="site-closed-msg">نوکەدا سیستەمێ گەردەن ئازاکرنێ ب تەمامی هاتییە گرتن، تکایە چاڤەڕێ بە هەتا دهێتە ڤەکرن.</p>
+            <div class="site-closed-footer">کۆلیژا کارگێڕی و ئابووری — زانکۆیا دهۆک</div>
+        </div>
+    </div>
 
     <!-- ⚙️ Settings Drawer -->
     <div class="drawer-overlay" id="drawer-overlay" onclick="closeDrawer()"></div>
@@ -1913,8 +2007,11 @@
 
         window.registrationLockConfig = {
             isClosed: false,
+            isSiteClosed: false,
             titleKu: "نوکەدا هاتە گرتن (گەردەن ئازاکرن)",
-            messageKu: "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی"
+            messageKu: "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی",
+            siteTitleKu: "گەردەن ئازاکرن نوکە هاتە گرتن",
+            siteMessageKu: "نوکەدا سیستەمێ گەردەن ئازاکرنێ ب تەمامی هاتییە گرتن، تکایە چاڤەڕێ بە هەتا دهێتە ڤەکرن."
         };
 
         window.getRegistrationClosedAlertText = function() {
@@ -1928,7 +2025,17 @@
         window.applyRegistrationLockUI = function() {
             const cfg = window.registrationLockConfig || {};
             const isClosed = Boolean(cfg.isClosed);
+            const isSiteClosed = Boolean(cfg.isSiteClosed);
             const T = i18n[currentLang] || i18n.ku;
+
+            const siteTitleEl = document.getElementById('site-closed-title');
+            const siteMsgEl = document.getElementById('site-closed-msg');
+            if (siteTitleEl) siteTitleEl.innerText = cfg.siteTitleKu || "گەردەن ئازاکرن نوکە هاتە گرتن";
+            if (siteMsgEl) siteMsgEl.innerText = cfg.siteMessageKu || "نوکەدا سیستەمێ گەردەن ئازاکرنێ ب تەمامی هاتییە گرتن، تکایە چاڤەڕێ بە هەتا دهێتە ڤەکرن.";
+            document.body.classList.toggle('site-locked', isSiteClosed);
+            if (isSiteClosed && typeof window.closeDrawer === 'function') {
+                window.closeDrawer();
+            }
 
             const titleText = (currentLang === 'ku' && cfg.titleKu) ? cfg.titleKu : T.closedTitle;
             const msgText = (currentLang === 'ku' && cfg.messageKu) ? cfg.messageKu : T.closedMsg;
@@ -2203,18 +2310,24 @@
                 const data = snapshot.val();
                 window.registrationLockConfig = {
                     isClosed: Boolean(data.isClosed),
+                    isSiteClosed: Boolean(data.isSiteClosed),
                     titleKu: data.titleKu || "نوکەدا هاتە گرتن (گەردەن ئازاکرن)",
-                    messageKu: data.messageKu || "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی"
+                    messageKu: data.messageKu || "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی",
+                    siteTitleKu: data.siteTitleKu || "گەردەن ئازاکرن نوکە هاتە گرتن",
+                    siteMessageKu: data.siteMessageKu || "نوکەدا سیستەمێ گەردەن ئازاکرنێ ب تەمامی هاتییە گرتن، تکایە چاڤەڕێ بە هەتا دهێتە ڤەکرن."
                 };
             } else {
                 window.registrationLockConfig = {
                     isClosed: false,
+                    isSiteClosed: false,
                     titleKu: "نوکەدا هاتە گرتن (گەردەن ئازاکرن)",
-                    messageKu: "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی"
+                    messageKu: "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی",
+                    siteTitleKu: "گەردەن ئازاکرن نوکە هاتە گرتن",
+                    siteMessageKu: "نوکەدا سیستەمێ گەردەن ئازاکرنێ ب تەمامی هاتییە گرتن، تکایە چاڤەڕێ بە هەتا دهێتە ڤەکرن."
                 };
             }
 
-            if (window.registrationLockConfig.isClosed) {
+            if (window.registrationLockConfig.isClosed || window.registrationLockConfig.isSiteClosed) {
                 const otpModal = document.getElementById("otp-modal");
                 const smsBanner = document.getElementById("sms-banner");
                 if (otpModal) otpModal.style.display = "none";
@@ -2230,6 +2343,10 @@
 
         // 🚪 LOGIN PROCESS - Search by Name
         document.getElementById("btn-login").addEventListener("click", async () => {
+            if (window.registrationLockConfig && window.registrationLockConfig.isSiteClosed) {
+                window.applyRegistrationLockUI();
+                return;
+            }
             const state = getLoginAttemptState();
             if (state.lockUntil && Date.now() < state.lockUntil) {
                 const secsLeft = Math.ceil((state.lockUntil - Date.now()) / 1000);

@@ -1436,7 +1436,7 @@
                 </span>
             </div>
 
-            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 18px; border-radius: 16px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.06); margin-bottom: 18px;">
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 18px; border-radius: 16px; background: rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.06); margin-bottom: 14px;">
                 <div style="text-align: right; flex: 1; min-width: 220px;">
                     <div id="reg-lock-desc-title" style="color: #f8fafc; font-weight: 700; font-size: 1rem; margin-bottom: 4px;">
                         🔓 دروستکرنا هژمارێن قوتابیان ڤەکرییە
@@ -1452,9 +1452,26 @@
                 </div>
             </div>
 
+            <!-- Full-Site Lock Row (index + dashboard) -->
+            <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; padding: 14px 18px; border-radius: 16px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(239, 68, 68, 0.18); margin-bottom: 18px;">
+                <div style="text-align: right; flex: 1; min-width: 220px;">
+                    <div id="site-lock-desc-title" style="color: #f8fafc; font-weight: 700; font-size: 1rem; margin-bottom: 4px;">
+                        🔓 تەواوی سایتی ڤەکرییە (index &amp; dashboard)
+                    </div>
+                    <div id="site-lock-desc-sub" style="color: #94a3b8; font-size: 0.84rem;">
+                        لدەمێ گرتنا ڤێ، شاشا هەردوو پەنێلێن index و dashboard ب تەمامی دهێتە گرتن و خۆ بەشێ sitting ژی دیار نابیت.
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
+                    <button type="button" id="btn-toggle-site-lock" onclick="toggleSiteLockStatus()" class="btn-action" style="padding: 12px 24px; border-radius: 14px; font-weight: 700; font-size: 0.95rem; cursor: pointer; border: 1px solid rgba(239, 68, 68, 0.45); background: linear-gradient(135deg, #dc2626, #991b1b); color: #fff; box-shadow: 0 6px 20px rgba(220, 38, 38, 0.32); transition: all 0.3s ease;">
+                        🚫 گرتنا تەواوی سایتی (index + dashboard)
+                    </button>
+                </div>
+            </div>
+
             <div style="background: rgba(0, 0, 0, 0.18); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 16px; padding: 16px; text-align: right;">
                 <div style="color: #00f0ff; font-size: 0.88rem; font-weight: 700; margin-bottom: 12px;">
-                    💬 نڤیسانا ل سەر پەنێلا index دەمێ دهێتە گرتن:
+                    💬 نڤیسانا ل سەر پەنێلا index دەمێ دروستکرنا هژماران دهێتە گرتن:
                 </div>
                 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
                     <div class="form-group" style="margin-bottom: 0;">
@@ -1466,7 +1483,24 @@
                         <input type="text" id="reg-closed-msg-ku" class="input-field" style="width: 100%;" value="تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی">
                     </div>
                 </div>
-                <div style="display: flex; justify-content: flex-end; margin-top: 12px;">
+
+                <div style="height: 1px; background: rgba(255,255,255,0.06); margin: 16px 0 14px;"></div>
+
+                <div style="color: #fda4af; font-size: 0.88rem; font-weight: 700; margin-bottom: 12px;">
+                    🛑 نڤیسانا ل سەر شاشێ خرێ (index و dashboard) دەمێ تەواوی سایتی دهێتە گرتن:
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="color: #cbd5e1; font-size: 0.82rem; display: block; margin-bottom: 6px;">📌 سەردێرێ گشتی (Full Screen Title):</label>
+                        <input type="text" id="site-closed-title-ku" class="input-field" style="width: 100%;" value="گەردەن ئازاکرن نوکە هاتە گرتن">
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label style="color: #cbd5e1; font-size: 0.82rem; display: block; margin-bottom: 6px;">📝 دەقێ پەیاما گشتی (Full Screen Message):</label>
+                        <input type="text" id="site-closed-msg-ku" class="input-field" style="width: 100%;" value="نوکەدا سیستەمێ گەردەن ئازاکرنێ ب تەمامی هاتییە گرتن، تکایە چاڤەڕێ بە هەتا دهێتە ڤەکرن.">
+                    </div>
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; margin-top: 14px;">
                     <button type="button" onclick="saveRegistrationSettings()" class="btn-action btn-search-style" style="background: linear-gradient(135deg, #ec4899, #be185d); box-shadow: 0 4px 15px rgba(236, 72, 153, 0.28); padding: 10px 22px; font-size: 0.88rem;">
                         💾 پاشەکەوتکرنا دەقێ پەیامێ
                     </button>
@@ -2461,20 +2495,45 @@
         // Sync Registration & Clearance Lock settings from Firebase Realtime Database
         const DEFAULT_REG_SETTINGS = {
             isClosed: false,
+            isSiteClosed: false,
             titleKu: "نوکەدا هاتە گرتن (گەردەن ئازاکرن)",
-            messageKu: "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی"
+            messageKu: "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی",
+            siteTitleKu: "گەردەن ئازاکرن نوکە هاتە گرتن",
+            siteMessageKu: "نوکەدا سیستەمێ گەردەن ئازاکرنێ ب تەمامی هاتییە گرتن، تکایە چاڤەڕێ بە هەتا دهێتە ڤەکرن."
         };
         let registrationSettings = { ...DEFAULT_REG_SETTINGS };
+
+        function buildRegistrationPayload(overrides = {}) {
+            const titleInput = document.getElementById("reg-closed-title-ku");
+            const msgInput = document.getElementById("reg-closed-msg-ku");
+            const siteTitleInput = document.getElementById("site-closed-title-ku");
+            const siteMsgInput = document.getElementById("site-closed-msg-ku");
+            return {
+                isClosed: Boolean(overrides.isClosed !== undefined ? overrides.isClosed : registrationSettings.isClosed),
+                isSiteClosed: Boolean(overrides.isSiteClosed !== undefined ? overrides.isSiteClosed : registrationSettings.isSiteClosed),
+                titleKu: (titleInput && titleInput.value.trim()) ? titleInput.value.trim() : DEFAULT_REG_SETTINGS.titleKu,
+                messageKu: (msgInput && msgInput.value.trim()) ? msgInput.value.trim() : DEFAULT_REG_SETTINGS.messageKu,
+                siteTitleKu: (siteTitleInput && siteTitleInput.value.trim()) ? siteTitleInput.value.trim() : DEFAULT_REG_SETTINGS.siteTitleKu,
+                siteMessageKu: (siteMsgInput && siteMsgInput.value.trim()) ? siteMsgInput.value.trim() : DEFAULT_REG_SETTINGS.siteMessageKu,
+                updatedAt: new Date().toISOString()
+            };
+        }
 
         function renderRegistrationControlUI(syncInputs = true) {
             const badge = document.getElementById("reg-lock-status-badge");
             const descTitle = document.getElementById("reg-lock-desc-title");
             const descSub = document.getElementById("reg-lock-desc-sub");
             const btn = document.getElementById("btn-toggle-reg-lock");
+            const siteDescTitle = document.getElementById("site-lock-desc-title");
+            const siteDescSub = document.getElementById("site-lock-desc-sub");
+            const siteBtn = document.getElementById("btn-toggle-site-lock");
             const panel = document.getElementById("super-reg-control-panel");
             const titleInput = document.getElementById("reg-closed-title-ku");
             const msgInput = document.getElementById("reg-closed-msg-ku");
+            const siteTitleInput = document.getElementById("site-closed-title-ku");
+            const siteMsgInput = document.getElementById("site-closed-msg-ku");
             const isClosed = Boolean(registrationSettings.isClosed);
+            const isSiteClosed = Boolean(registrationSettings.isSiteClosed);
 
             if (syncInputs) {
                 if (titleInput && document.activeElement !== titleInput) {
@@ -2483,42 +2542,75 @@
                 if (msgInput && document.activeElement !== msgInput) {
                     msgInput.value = registrationSettings.messageKu || DEFAULT_REG_SETTINGS.messageKu;
                 }
+                if (siteTitleInput && document.activeElement !== siteTitleInput) {
+                    siteTitleInput.value = registrationSettings.siteTitleKu || DEFAULT_REG_SETTINGS.siteTitleKu;
+                }
+                if (siteMsgInput && document.activeElement !== siteMsgInput) {
+                    siteMsgInput.value = registrationSettings.siteMessageKu || DEFAULT_REG_SETTINGS.siteMessageKu;
+                }
             }
 
-            if (!badge || !descTitle || !descSub || !btn) return;
+            if (badge) {
+                if (isSiteClosed) {
+                    badge.innerText = "🛑 تەواوی سایتی گرتییە (Site Locked)";
+                    badge.style.background = "rgba(239, 68, 68, 0.22)";
+                    badge.style.color = "#fca5a5";
+                    badge.style.borderColor = "rgba(239, 68, 68, 0.55)";
+                } else if (isClosed) {
+                    badge.innerText = "🔴 تۆمارکرن گرتییە (Closed)";
+                    badge.style.background = "rgba(239, 68, 68, 0.18)";
+                    badge.style.color = "#fca5a5";
+                    badge.style.borderColor = "rgba(239, 68, 68, 0.45)";
+                } else {
+                    badge.innerText = "🟢 نوکەدا ڤەکرییە (Open)";
+                    badge.style.background = "rgba(16, 185, 129, 0.15)";
+                    badge.style.color = "#34d399";
+                    badge.style.borderColor = "rgba(16, 185, 129, 0.35)";
+                }
+            }
 
-            if (isClosed) {
-                badge.innerText = "🔴 نوکەدا گرتییە (Closed)";
-                badge.style.background = "rgba(239, 68, 68, 0.18)";
-                badge.style.color = "#fca5a5";
-                badge.style.borderColor = "rgba(239, 68, 68, 0.45)";
+            if (panel) {
+                panel.style.borderColor = (isSiteClosed || isClosed) ? "rgba(239, 68, 68, 0.45)" : "rgba(236, 72, 153, 0.25)";
+            }
 
-                descTitle.innerText = "🔒 دروستکرنا هژمارێن قوتابیان گرتییە (د شولی دایە)";
-                descTitle.style.color = "#fca5a5";
-                descSub.innerText = "کەس نەشێت هژمارێن نوو دروست بکەت و پەیاما گرتنێ ل سەر پەنێلا index دەرکەڤتییە.";
+            if (descTitle && descSub && btn) {
+                if (isClosed) {
+                    descTitle.innerText = "🔒 دروستکرنا هژمارێن قوتابیان گرتییە (د شولی دایە)";
+                    descTitle.style.color = "#fca5a5";
+                    descSub.innerText = "کەس نەشێت هژمارێن نوو دروست بکەت و پەیاما گرتنێ ل سەر پەنێلا index دەرکەڤتییە.";
+                    btn.innerText = "🔓 ڤەکرنا دروستکرنا هژماران (Open)";
+                    btn.style.background = "linear-gradient(135deg, #10b981, #059669)";
+                    btn.style.borderColor = "rgba(16, 185, 129, 0.5)";
+                    btn.style.boxShadow = "0 6px 20px rgba(16, 185, 129, 0.3)";
+                } else {
+                    descTitle.innerText = "🔓 دروستکرنا هژمارێن قوتابیان ڤەکرییە";
+                    descTitle.style.color = "#f8fafc";
+                    descSub.innerText = "قوتابی نوکە دشێن هژمارێن نوو دروست بکەن و داخازا گەردەن ئازاکرنێ بکەن.";
+                    btn.innerText = "🔒 گرتنا دروستکرنا هژماران (بدە شولی)";
+                    btn.style.background = "linear-gradient(135deg, #ef4444, #b91c1c)";
+                    btn.style.borderColor = "rgba(239, 68, 68, 0.45)";
+                    btn.style.boxShadow = "0 6px 20px rgba(239, 68, 68, 0.3)";
+                }
+            }
 
-                btn.innerText = "🔓 ڤەکرنا دروستکرنا هژماران (Open)";
-                btn.style.background = "linear-gradient(135deg, #10b981, #059669)";
-                btn.style.borderColor = "rgba(16, 185, 129, 0.5)";
-                btn.style.boxShadow = "0 6px 20px rgba(16, 185, 129, 0.3)";
-
-                if (panel) panel.style.borderColor = "rgba(239, 68, 68, 0.45)";
-            } else {
-                badge.innerText = "🟢 نوکەدا ڤەکرییە (Open)";
-                badge.style.background = "rgba(16, 185, 129, 0.15)";
-                badge.style.color = "#34d399";
-                badge.style.borderColor = "rgba(16, 185, 129, 0.35)";
-
-                descTitle.innerText = "🔓 دروستکرنا هژمارێن قوتابیان ڤەکرییە";
-                descTitle.style.color = "#f8fafc";
-                descSub.innerText = "قوتابی نوکە دشێن هژمارێن نوو دروست بکەن و داخازا گەردەن ئازاکرنێ بکەن.";
-
-                btn.innerText = "🔒 گرتنا دروستکرنا هژماران (بدە شولی)";
-                btn.style.background = "linear-gradient(135deg, #ef4444, #b91c1c)";
-                btn.style.borderColor = "rgba(239, 68, 68, 0.45)";
-                btn.style.boxShadow = "0 6px 20px rgba(239, 68, 68, 0.3)";
-
-                if (panel) panel.style.borderColor = "rgba(236, 72, 153, 0.25)";
+            if (siteDescTitle && siteDescSub && siteBtn) {
+                if (isSiteClosed) {
+                    siteDescTitle.innerText = "🛑 تەواوی سایتی گرتییە (index و dashboard قوفلکرینە)";
+                    siteDescTitle.style.color = "#fca5a5";
+                    siteDescSub.innerText = "نوکەدا شاشا خرێ ل هەردوو پەنێلان هاتییە گرتن و کەس چو تشتەکی ژ سایتی نابینیت (خۆ sitting ژی).";
+                    siteBtn.innerText = "🔓 ڤەکرنا تەواوی سایتی (Open)";
+                    siteBtn.style.background = "linear-gradient(135deg, #10b981, #059669)";
+                    siteBtn.style.borderColor = "rgba(16, 185, 129, 0.5)";
+                    siteBtn.style.boxShadow = "0 6px 20px rgba(16, 185, 129, 0.3)";
+                } else {
+                    siteDescTitle.innerText = "🔓 تەواوی سایتی ڤەکرییە (index & dashboard)";
+                    siteDescTitle.style.color = "#f8fafc";
+                    siteDescSub.innerText = "لدەمێ گرتنا ڤێ، شاشا هەردوو پەنێلێن index و dashboard ب تەمامی دهێتە گرتن و خۆ بەشێ sitting ژی دیار نابیت.";
+                    siteBtn.innerText = "🚫 گرتنا تەواوی سایتی (index + dashboard)";
+                    siteBtn.style.background = "linear-gradient(135deg, #dc2626, #991b1b)";
+                    siteBtn.style.borderColor = "rgba(239, 68, 68, 0.45)";
+                    siteBtn.style.boxShadow = "0 6px 20px rgba(220, 38, 38, 0.32)";
+                }
             }
         }
 
@@ -2537,15 +2629,7 @@
             if (btn) btn.disabled = true;
 
             const nextClosed = !Boolean(registrationSettings.isClosed);
-            const titleInput = document.getElementById("reg-closed-title-ku");
-            const msgInput = document.getElementById("reg-closed-msg-ku");
-
-            const payload = {
-                isClosed: nextClosed,
-                titleKu: (titleInput && titleInput.value.trim()) ? titleInput.value.trim() : DEFAULT_REG_SETTINGS.titleKu,
-                messageKu: (msgInput && msgInput.value.trim()) ? msgInput.value.trim() : DEFAULT_REG_SETTINGS.messageKu,
-                updatedAt: new Date().toISOString()
-            };
+            const payload = buildRegistrationPayload({ isClosed: nextClosed });
 
             set(ref(db, 'System_Settings/Registration'), payload)
                 .then(() => {
@@ -2565,16 +2649,35 @@
                 });
         };
 
+        window.toggleSiteLockStatus = async function() {
+            await ensureAuthenticated();
+            const btn = document.getElementById("btn-toggle-site-lock");
+            if (btn) btn.disabled = true;
+
+            const nextSiteClosed = !Boolean(registrationSettings.isSiteClosed);
+            const payload = buildRegistrationPayload({ isSiteClosed: nextSiteClosed });
+
+            set(ref(db, 'System_Settings/Registration'), payload)
+                .then(() => {
+                    registrationSettings = payload;
+                    renderRegistrationControlUI(true);
+                    customAlert(
+                        nextSiteClosed
+                            ? "🛑 تەواوی سایتی (index و dashboard) هاتە گرتن! ئێکسەر شاشا خرێ دێ هێتە قوفلکرن."
+                            : "🔓 تەواوی سایتی هاتە ڤەکرن! هەردوو پەنێلێن index و dashboard ڤەبوونەوە."
+                    );
+                })
+                .catch((err) => {
+                    customAlert("❌ خەلەتیەک چێبوو د گوهۆڕینا باری دا: " + err.message);
+                })
+                .finally(() => {
+                    if (btn) btn.disabled = false;
+                });
+        };
+
         window.saveRegistrationSettings = async function() {
             await ensureAuthenticated();
-            const titleInput = document.getElementById("reg-closed-title-ku");
-            const msgInput = document.getElementById("reg-closed-msg-ku");
-            const payload = {
-                isClosed: Boolean(registrationSettings.isClosed),
-                titleKu: (titleInput && titleInput.value.trim()) ? titleInput.value.trim() : DEFAULT_REG_SETTINGS.titleKu,
-                messageKu: (msgInput && msgInput.value.trim()) ? msgInput.value.trim() : DEFAULT_REG_SETTINGS.messageKu,
-                updatedAt: new Date().toISOString()
-            };
+            const payload = buildRegistrationPayload();
 
             set(ref(db, 'System_Settings/Registration'), payload)
                 .then(() => {
