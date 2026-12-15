@@ -2309,8 +2309,84 @@
         let registrationDataTemp = null;
         const STUDENT_KEEP_SIGNED_IN_KEY = "uod_student_keep_signed_in";
         const STUDENT_SESSION_ACTIVE_KEY = "uod_student_session_active";
+        const STUDENT_ID_STORAGE_KEY = "current_student_id";
         let isSubmittingStudentAuth = false;
         let didCheckStudentAutoLogin = false;
+
+        async function resolveExistingStudentKeyForAuth(user) {
+            if (!user) return null;
+
+            let storedId = null;
+            try {
+                storedId = localStorage.getItem(STUDENT_ID_STORAGE_KEY) || sessionStorage.getItem(STUDENT_ID_STORAGE_KEY);
+            } catch (e) {}
+
+            if (storedId) {
+                try {
+                    const storedSnap = await get(ref(db, `Clearance_Requests/${storedId}`));
+                    if (storedSnap.exists()) {
+                        const val = storedSnap.val();
+                        if (val && (val.auth_uid === user.uid || storedId === user.uid)) {
+                            return storedId;
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            try {
+                const uidSnap = await get(ref(db, `Clearance_Requests/${user.uid}`));
+                if (uidSnap.exists()) {
+                    return user.uid;
+                }
+            } catch (e) {}
+
+            try {
+                const authQuery = query(ref(db, 'Clearance_Requests'), orderByChild('auth_uid'), equalTo(user.uid));
+                const authSnap = await get(authQuery);
+                if (authSnap.exists()) {
+                    let matchedKey = null;
+                    authSnap.forEach((childSnap) => {
+                        if (!matchedKey) matchedKey = childSnap.key;
+                    });
+                    if (matchedKey) return matchedKey;
+                }
+            } catch (e) {
+                try {
+                    const allSnap = await get(ref(db, 'Clearance_Requests'));
+                    if (allSnap.exists()) {
+                        let matchedKey = null;
+                        allSnap.forEach((childSnap) => {
+                            const val = childSnap.val();
+                            if (!matchedKey && val && val.auth_uid === user.uid) {
+                                matchedKey = childSnap.key;
+                            }
+                        });
+                        if (matchedKey) return matchedKey;
+                    }
+                } catch (scanErr) {}
+            }
+
+            return null;
+        }
+
+        function scoreStudentRecord(key, data) {
+            if (!data) return 0;
+            let score = 0;
+            if (data.hod_approved === true) score += 1000;
+            if (data.note_hod && String(data.note_hod).trim() !== "") score += 50;
+            Object.keys(data).forEach((k) => {
+                if (k.startsWith("status_") && k !== "status_hod") {
+                    if (data[k] === "Approved") score += 20;
+                    else if (data[k] === "Pending") score += 5;
+                } else if (k.startsWith("note_") && k !== "note_hod") {
+                    if (data[k] && String(data[k]).trim() !== "") score += 3;
+                }
+            });
+            if (/^075[01]\d{7}$/.test(key) || (data.phone && key === data.phone)) {
+                score += 2;
+            }
+            return score;
+        }
 
         async function askStudentSaveAndRedirect() {
             const shouldSave = await customConfirm(
@@ -2339,13 +2415,18 @@
             const keepSignedIn = localStorage.getItem(STUDENT_KEEP_SIGNED_IN_KEY) === "true";
             if (keepSignedIn) {
                 try {
-                    const snap = await get(ref(db, `Clearance_Requests/${user.uid}`));
-                    if (snap.exists()) {
+                    const matchedKey = await resolveExistingStudentKeyForAuth(user);
+                    if (matchedKey) {
+                        try {
+                            localStorage.setItem(STUDENT_ID_STORAGE_KEY, matchedKey);
+                            sessionStorage.setItem(STUDENT_ID_STORAGE_KEY, matchedKey);
+                        } catch (e) {}
                         sessionStorage.setItem(STUDENT_SESSION_ACTIVE_KEY, "true");
                         window.location.replace("dashboard.html");
                         return;
                     }
                     localStorage.removeItem(STUDENT_KEEP_SIGNED_IN_KEY);
+                    localStorage.removeItem(STUDENT_ID_STORAGE_KEY);
                 } catch (e) {
                     console.warn("Auto-login check failed:", e);
                     return;
@@ -2445,8 +2526,13 @@
             const hashedEnteredCode = await hashPassword(enteredCode);
 
             try {
-                let foundRecord = null;
-                let foundPhone = null;
+                const matches = [];
+                const seenKeys = new Set();
+                const addMatch = (key, data) => {
+                    if (!key || !data || seenKeys.has(key)) return;
+                    seenKeys.add(key);
+                    matches.push({ key, data });
+                };
 
                 // Try efficient Firebase query by name_normalized
                 try {
@@ -2454,8 +2540,7 @@
                     const snapshot = await get(studentQuery);
                     if (snapshot.exists()) {
                         snapshot.forEach((childSnap) => {
-                            foundRecord = childSnap.val();
-                            foundPhone = childSnap.key;
+                            addMatch(childSnap.key, childSnap.val());
                         });
                     }
                 } catch (queryErr) {
@@ -2463,22 +2548,35 @@
                 }
 
                 // Fallback search for legacy records or missing index rules
-                if (!foundRecord) {
+                if (matches.length === 0) {
                     const allSnap = await get(ref(db, 'Clearance_Requests'));
                     if (allSnap.exists()) {
                         allSnap.forEach((childSnap) => {
                             const data = childSnap.val();
-                            if (normalizeStudentName(data.name) === enteredNameNormalized) {
-                                foundRecord = data;
-                                foundPhone = childSnap.key;
+                            if (data && normalizeStudentName(data.name) === enteredNameNormalized) {
+                                addMatch(childSnap.key, data);
                             }
                         });
+                    }
+                } else {
+                    // Also check if a legacy phone-keyed record exists for the same student without name_normalized
+                    const phoneCandidates = [...new Set(matches.map(m => m.data && m.data.phone).filter(p => p && !seenKeys.has(p)))];
+                    for (const phoneKey of phoneCandidates) {
+                        try {
+                            const phoneSnap = await get(ref(db, `Clearance_Requests/${phoneKey}`));
+                            if (phoneSnap.exists()) {
+                                const phoneData = phoneSnap.val();
+                                if (phoneData && normalizeStudentName(phoneData.name) === enteredNameNormalized) {
+                                    addMatch(phoneSnap.key, phoneData);
+                                }
+                            }
+                        } catch (e) {}
                     }
                 }
 
                 const maxAttempts = window.MAX_LOGIN_ATTEMPTS || 5;
 
-                if (!foundRecord) {
+                if (matches.length === 0) {
                     const state = registerFailedAttempt();
                     const remaining = Math.max(0, maxAttempts - (state.count || 0));
                     if (remaining === 0) {
@@ -2500,10 +2598,12 @@
                 }
 
                 // Verify Password match (SHA-256 hash or legacy plaintext)
-                const isHashedMatch = foundRecord.password === hashedEnteredCode;
-                const isPlainMatch = foundRecord.password === enteredCode;
+                const passwordMatches = matches.filter((m) => {
+                    const rec = m.data;
+                    return rec && (rec.password === hashedEnteredCode || rec.password === enteredCode);
+                });
 
-                if (!isHashedMatch && !isPlainMatch) {
+                if (passwordMatches.length === 0) {
                     const state = registerFailedAttempt();
                     const remaining = Math.max(0, maxAttempts - (state.count || 0));
                     if (remaining === 0) {
@@ -2524,38 +2624,113 @@
                     );
                 }
 
-                // Add name_normalized if missing for performance
-                if (!foundRecord.name_normalized) {
-                    try {
-                        await update(ref(db, `Clearance_Requests/${foundPhone}`), {
-                            name_normalized: enteredNameNormalized
-                        });
-                    } catch (e) {
-                        console.error("Auto-upgrade name_normalized failed:", e);
+                passwordMatches.sort((a, b) => scoreStudentRecord(b.key, b.data) - scoreStudentRecord(a.key, a.data));
+                const canonical = passwordMatches[0];
+                const canonicalKey = canonical.key;
+                const canonicalData = canonical.data;
+                const canonicalPhone = canonicalData.phone || (/^075[01]\d{7}$/.test(canonicalKey) ? canonicalKey : canonicalData.student_id) || "";
+
+                const mergedRecord = { ...canonicalData };
+                const duplicateKeysToDelete = [];
+
+                for (let i = 1; i < passwordMatches.length; i++) {
+                    const dup = passwordMatches[i];
+                    const dupData = dup.data || {};
+                    const dupPhone = dupData.phone || (/^075[01]\d{7}$/.test(dup.key) ? dup.key : "");
+                    if (canonicalPhone && dupPhone && dupPhone !== canonicalPhone) {
+                        continue;
+                    }
+                    duplicateKeysToDelete.push(dup.key);
+
+                    if (dupData.hod_approved === true) {
+                        mergedRecord.hod_approved = true;
+                        mergedRecord.status_hod = "Approved";
+                        mergedRecord.note_hod = "";
+                    } else if (!mergedRecord.hod_approved && (!mergedRecord.note_hod || !String(mergedRecord.note_hod).trim()) && dupData.note_hod && String(dupData.note_hod).trim()) {
+                        mergedRecord.note_hod = dupData.note_hod;
+                        mergedRecord.status_hod = dupData.status_hod || "HasNote";
+                    }
+
+                    Object.keys(dupData).forEach((field) => {
+                        if (field.startsWith("status_") && field !== "status_hod") {
+                            const deptId = field.slice("status_".length);
+                            const curStatus = mergedRecord[field];
+                            const dupStatus = dupData[field];
+                            const rank = (st) => st === "Approved" ? 3 : (st === "Pending" ? 2 : 1);
+                            if (rank(dupStatus) > rank(curStatus)) {
+                                mergedRecord[field] = dupStatus;
+                                if (dupStatus === "Approved") {
+                                    mergedRecord[`note_${deptId}`] = "";
+                                } else if (dupData[`note_${deptId}`]) {
+                                    mergedRecord[`note_${deptId}`] = dupData[`note_${deptId}`];
+                                }
+                                if (dupData[`date_requested_${deptId}`] && !mergedRecord[`date_requested_${deptId}`]) {
+                                    mergedRecord[`date_requested_${deptId}`] = dupData[`date_requested_${deptId}`];
+                                }
+                            } else if (rank(dupStatus) === rank(curStatus) && dupStatus !== "Approved") {
+                                if ((!mergedRecord[`note_${deptId}`] || !String(mergedRecord[`note_${deptId}`]).trim()) && dupData[`note_${deptId}`]) {
+                                    mergedRecord[`note_${deptId}`] = dupData[`note_${deptId}`];
+                                }
+                                if (!mergedRecord[`date_requested_${deptId}`] && dupData[`date_requested_${deptId}`]) {
+                                    mergedRecord[`date_requested_${deptId}`] = dupData[`date_requested_${deptId}`];
+                                }
+                            }
+                        }
+                    });
+
+                    if (!mergedRecord.phone && dupPhone) {
+                        mergedRecord.phone = dupPhone;
                     }
                 }
 
                 clearLoginAttemptState();
                 isSubmittingStudentAuth = true;
-                signInAnonymously(auth).then((userCredential) => {
+                try {
+                    const userCredential = await signInAnonymously(auth);
                     const newUid = userCredential.user.uid;
-                    set(ref(db, `Clearance_Requests/${newUid}`), {
-                        ...foundRecord,
-                        name: foundRecord.name || enteredName,
-                        department: foundRecord.department || '',
-                        stage: foundRecord.stage || '',
-                        student_id: foundPhone || enteredCode
-                    }).then(async () => {
-                        await askStudentSaveAndRedirect();
-                    }).catch((err) => {
-                        isSubmittingStudentAuth = false;
-                        console.error("Login Save Error:", err);
-                    });
-                }).catch((error) => {
+                    const updates = {};
+
+                    if (duplicateKeysToDelete.length > 0) {
+                        mergedRecord.auth_uid = newUid;
+                        mergedRecord.name = mergedRecord.name || enteredName;
+                        mergedRecord.name_normalized = enteredNameNormalized;
+                        mergedRecord.department = mergedRecord.department || '';
+                        mergedRecord.stage = mergedRecord.stage || '';
+                        if (canonicalPhone) {
+                            mergedRecord.phone = mergedRecord.phone || canonicalPhone;
+                            mergedRecord.student_id = canonicalPhone;
+                        } else {
+                            mergedRecord.student_id = mergedRecord.student_id || canonicalKey;
+                        }
+                        updates[`Clearance_Requests/${canonicalKey}`] = mergedRecord;
+                        duplicateKeysToDelete.forEach((dupKey) => {
+                            updates[`Clearance_Requests/${dupKey}`] = null;
+                        });
+                    } else {
+                        updates[`Clearance_Requests/${canonicalKey}/auth_uid`] = newUid;
+                        if (!canonicalData.name_normalized) {
+                            updates[`Clearance_Requests/${canonicalKey}/name_normalized`] = enteredNameNormalized;
+                        }
+                        if (canonicalPhone && (!canonicalData.phone || canonicalData.student_id !== canonicalPhone)) {
+                            updates[`Clearance_Requests/${canonicalKey}/phone`] = canonicalData.phone || canonicalPhone;
+                            updates[`Clearance_Requests/${canonicalKey}/student_id`] = canonicalPhone;
+                        }
+                    }
+
+                    await update(ref(db), updates);
+                    try {
+                        localStorage.setItem(STUDENT_ID_STORAGE_KEY, canonicalKey);
+                        sessionStorage.setItem(STUDENT_ID_STORAGE_KEY, canonicalKey);
+                        localStorage.setItem("is_new_registration", "false");
+                    } catch (e) {}
+                    await askStudentSaveAndRedirect();
+                } catch (authOrSaveErr) {
                     isSubmittingStudentAuth = false;
-                    console.error("Login Error:", error);
-                });
+                    console.error("Login Error:", authOrSaveErr);
+                    customAlert(i18n[currentLang].alertErrorDb + (authOrSaveErr.message || authOrSaveErr));
+                }
             } catch (error) {
+                isSubmittingStudentAuth = false;
                 customAlert(i18n[currentLang].alertErrorDb + error.message);
             }
         });
@@ -2810,7 +2985,7 @@
             const avatarUrl = devData.avatarUrl || "";
             const whatsappUrl = formatWhatsappUrl(devData.whatsapp);
             const telegramUrl = formatTelegramUrl(devData.telegram);
-            const version = devData.version || "v2.0 — 2026";
+            const version = devData.version || "v1.0 — 2026";
 
             // Update DOM elements
             document.getElementById("dev-name").innerText = name;

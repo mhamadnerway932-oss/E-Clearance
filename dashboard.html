@@ -2041,7 +2041,7 @@
     <!-- ══ Firebase Module & App Logic ══ -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-        import { getDatabase, ref, update, onValue, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+        import { getDatabase, ref, update, onValue, get, query, orderByChild, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
         import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
         let firebaseConfig = window.firebaseConfig;
@@ -2102,7 +2102,10 @@
             if (await customConfirm(window.t('confirmLogout'))) {
                 localStorage.removeItem("is_new_registration");
                 localStorage.removeItem("uod_student_keep_signed_in");
+                localStorage.removeItem("current_student_id");
+                localStorage.removeItem("uod_student_auth_fallback");
                 sessionStorage.removeItem("uod_student_session_active");
+                sessionStorage.removeItem("current_student_id");
                 try {
                     await signOut(auth);
                 } catch (e) {
@@ -2597,39 +2600,107 @@
         };
 
         // 🔒 پاراستنا لاپەڕەی (Unauthorized Access Protection ب ڕێکا Firebase Auth)
-        onAuthStateChanged(auth, async (user) => {
+        async function resolveStudentSessionRecord(user, isAuthFallback) {
+            let storedId = null;
+            try {
+                storedId = localStorage.getItem("current_student_id") || sessionStorage.getItem("current_student_id");
+            } catch (e) {}
+
             if (!user) {
-                window.location.replace("index.html");
-                return;
+                if (isAuthFallback && storedId) {
+                    try {
+                        const fallbackSnap = await get(ref(db, `Clearance_Requests/${storedId}`));
+                        if (fallbackSnap.exists()) {
+                            return { studentId: storedId, data: fallbackSnap.val() };
+                        }
+                    } catch (e) {}
+                }
+                return null;
             }
 
+            if (storedId) {
+                try {
+                    const storedSnap = await get(ref(db, `Clearance_Requests/${storedId}`));
+                    if (storedSnap.exists()) {
+                        const data = storedSnap.val();
+                        if (data && (data.auth_uid === user.uid || storedId === user.uid)) {
+                            return { studentId: storedId, data };
+                        }
+                    }
+                } catch (e) {}
+            }
+
+            const uidReqSnap = await get(ref(db, `Clearance_Requests/${user.uid}`));
+            if (uidReqSnap.exists()) {
+                return { studentId: user.uid, data: uidReqSnap.val() };
+            }
+
+            try {
+                const authQuery = query(ref(db, 'Clearance_Requests'), orderByChild('auth_uid'), equalTo(user.uid));
+                const authSnap = await get(authQuery);
+                if (authSnap.exists()) {
+                    let matched = null;
+                    authSnap.forEach((childSnap) => {
+                        if (!matched) matched = { studentId: childSnap.key, data: childSnap.val() };
+                    });
+                    if (matched) return matched;
+                }
+            } catch (e) {
+                try {
+                    const allSnap = await get(ref(db, 'Clearance_Requests'));
+                    if (allSnap.exists()) {
+                        let matched = null;
+                        allSnap.forEach((childSnap) => {
+                            const val = childSnap.val();
+                            if (!matched && val && val.auth_uid === user.uid) {
+                                matched = { studentId: childSnap.key, data: val };
+                            }
+                        });
+                        if (matched) return matched;
+                    }
+                } catch (scanErr) {}
+            }
+
+            const studentSnap = await get(ref(db, `students/${user.uid}`));
+            if (studentSnap.exists()) {
+                return { studentId: user.uid, data: studentSnap.val() };
+            }
+
+            return null;
+        }
+
+        onAuthStateChanged(auth, async (user) => {
             const keepSignedIn = localStorage.getItem("uod_student_keep_signed_in") === "true";
             const activeTabSession = sessionStorage.getItem("uod_student_session_active") === "true";
             if (!keepSignedIn && !activeTabSession) {
-                try { await signOut(auth); } catch (e) {}
+                if (user) {
+                    try { await signOut(auth); } catch (e) {}
+                }
                 window.location.replace("index.html");
                 return;
             }
 
-            // وەرگرتنا ناسنامەیا دروست ژ سێرڤەرێ Firebase
-            const verifiedStudentId = user.uid;
+            const isAuthFallback = !user && localStorage.getItem("uod_student_auth_fallback") === "true";
+            if (!user && !isAuthFallback) {
+                window.location.replace("index.html");
+                return;
+            }
 
             const pillIdContainer = document.getElementById('pill-id-container');
             if (pillIdContainer) pillIdContainer.style.display = 'none';
 
+            let verifiedStudentId = null;
             try {
-                let sData = null;
-                const reqSnap = await get(ref(db, `Clearance_Requests/${verifiedStudentId}`));
-                if (reqSnap.exists()) {
-                    sData = reqSnap.val();
-                } else {
-                    const studentSnap = await get(ref(db, `students/${verifiedStudentId}`));
-                    if (studentSnap.exists()) {
-                        sData = studentSnap.val();
-                    }
-                }
+                const resolved = await resolveStudentSessionRecord(user, isAuthFallback);
+                const sData = resolved ? resolved.data : null;
+                verifiedStudentId = resolved ? resolved.studentId : null;
 
-                if (sData) {
+                if (sData && verifiedStudentId) {
+                    try {
+                        localStorage.setItem("current_student_id", verifiedStudentId);
+                        sessionStorage.setItem("current_student_id", verifiedStudentId);
+                    } catch (e) {}
+
                     const fullName = sData.name || sData.fullName || '...';
                     const dept = getTranslatedDept(sData.department, currentLang);
                     const stage = getTranslatedStage(sData.stage, currentLang);
