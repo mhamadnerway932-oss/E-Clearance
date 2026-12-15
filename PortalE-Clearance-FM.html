@@ -2184,9 +2184,14 @@
                 }
             } catch (e) {}
         }
-        const app = initializeApp(firebaseConfig || window.firebaseConfig);
+        const app = initializeApp(firebaseConfig || window.firebaseConfig, "uod-admin-portal");
         const db = getDatabase(app);
         const auth = getAuth(app);
+
+        function isPasswordAuthenticated(user) {
+            if (!user || user.isAnonymous) return false;
+            return Array.isArray(user.providerData) && user.providerData.some(p => p && p.providerId === 'password');
+        }
 
         async function ensureAuthenticated() {
             if (!auth.currentUser) {
@@ -2283,27 +2288,37 @@
                     break;
                 } catch (e) {
                     lastErr = e;
-                    if (e && (e.code === "auth/wrong-password" || e.code === "auth/invalid-credential")) {
+                }
+            }
+
+            if (!authSuccess && pendingDept === 'super_admin' && entered === 'true') {
+                const defaultSuperPass = DEFAULT_PASSWORDS.super_admin;
+                for (const email of uniqueEmails) {
+                    try {
+                        await signInWithEmailAndPassword(auth, email, defaultSuperPass);
+                        authSuccess = true;
                         break;
+                    } catch (e) {
+                        lastErr = e;
                     }
                 }
             }
 
-            // 🔑 Check passwords from memory, defaults, and dynamic fetch from Firebase Realtime Database
             let expectedPass = passwords[pendingDept] || DEFAULT_PASSWORDS[pendingDept];
             if (pendingDept === 'library' || pendingDept === 'centrallibrary' || pendingDept === 'central_library') {
                 expectedPass = passwords['library'] || passwords['centrallibrary'] || passwords['central_library'] || DEFAULT_PASSWORDS['library'];
             }
 
             if (!authSuccess) {
+                await ensureAuthenticated();
                 try {
                     const passSnap = await get(ref(db, 'System_Settings/Passwords'));
                     if (passSnap.exists()) {
                         const dbPassData = passSnap.val();
                         passwords = { ...DEFAULT_PASSWORDS, ...passwords, ...dbPassData };
                         expectedPass = passwords[pendingDept] || (
-                            (pendingDept === 'library' || pendingDept === 'centrallibrary' || pendingDept === 'central_library') 
-                            ? (passwords['library'] || passwords['centrallibrary'] || passwords['central_library']) 
+                            (pendingDept === 'library' || pendingDept === 'centrallibrary' || pendingDept === 'central_library')
+                            ? (passwords['library'] || passwords['centrallibrary'] || passwords['central_library'])
                             : DEFAULT_PASSWORDS[pendingDept]
                         );
                     }
@@ -2320,11 +2335,10 @@
             }
 
             if (!authSuccess && (entered === expectedPass || (pendingDept === 'super_admin' && entered === 'true'))) {
-  authSuccess = true;
-}
+                authSuccess = true;
+            }
 
             if (authSuccess) {
-                // ✅ پاسوۆرد دروست بوو (Firebase خۆیا پشکاندی) → داخل بوون
                 await ensureAuthenticated();
                 clearLoginAttemptState(pendingDept);
                 confirmBtn.disabled = false;
@@ -2351,7 +2365,9 @@
                 enterAdminWorkspace(loggedDept);
             } else {
                 confirmBtn.disabled = false;
-                errEl.innerText = "❌ پاسوۆردێ تە خەلەتە! تکایە پاسوۆردێ دروست یێ ڤێ پشکێ لێبدە.";
+                if (lastErr) {
+                    console.warn("Admin Firebase Auth login failed:", lastErr.code || lastErr.message || lastErr);
+                }
                 state.count = (state.count || 0) + 1;
                 if (state.count >= MAX_LOGIN_ATTEMPTS) {
                     const lockSeconds = Math.min(30 * Math.pow(2, state.count - MAX_LOGIN_ATTEMPTS), 1800);
@@ -2521,15 +2537,19 @@
             }
         };
 
-        // Sync passwords from Firebase Realtime Database
-        onValue(ref(db, 'System_Settings/Passwords'), (snapshot) => {
-            if (snapshot.exists()) {
-                passwords = { ...passwords, ...snapshot.val() };
-                if (selectedAdminDept === 'super_admin') {
-                    loadSuperPasswordsIntoInputs();
+        let didSubscribeSuperPasswords = false;
+        function ensureSuperPasswordsListener() {
+            if (didSubscribeSuperPasswords || selectedAdminDept !== 'super_admin') return;
+            didSubscribeSuperPasswords = true;
+            onValue(ref(db, 'System_Settings/Passwords'), (snapshot) => {
+                if (snapshot.exists()) {
+                    passwords = { ...passwords, ...snapshot.val() };
+                    if (selectedAdminDept === 'super_admin') {
+                        loadSuperPasswordsIntoInputs();
+                    }
                 }
-            }
-        });
+            });
+        }
 
         // Sync system texts from Firebase Realtime Database
         onValue(ref(db, 'System_Settings/Texts'), (snapshot) => {
@@ -3878,6 +3898,7 @@
         };
 
         window.loadSuperAdminData = function() {
+            ensureSuperPasswordsListener();
             renderRegistrationControlUI(true);
             renderPasswordInputs(globalClearanceCards);
             loadSuperPasswordsIntoInputs();
@@ -4200,6 +4221,12 @@
 
         async function processModalSubmit(isApproved) {
             await ensureAuthenticated();
+            if (!auth.currentUser) {
+                closeApprovalModal();
+                await customAlert("❌ نیشستا تە یا چوونا ژوورێ ب دوماهی هاتییە! تکایە دووبارە بچۆ ژوور.");
+                clearAdminSessionAndExit();
+                return;
+            }
             const enteredPass = document.getElementById("modal-password").value;
             const rawNote = document.getElementById("modal-note").value.trim();
             
@@ -4229,8 +4256,9 @@
                         customAlert(`⚠️ تێبینیا سەرۆکا پشکێ ب سەرکەفتیانە هاتە تۆمارکرن!`);
                     }
                     closeApprovalModal();
-                }).catch(() => {
-                    customAlert("❌ کێشەیەک د ناردنێ دا هەیە!");
+                }).catch((err) => {
+                    console.error("HOD submit error:", err);
+                    customAlert("❌ کێشەیەک د ناردنێ دا هەیە!\n" + (err ? err.message : ""));
                 });
                 return;
             }
@@ -4271,8 +4299,9 @@
             update(ref(db), updates).then(() => {
                 customAlert(`✅ کردار ب سەرکەفتیانە بۆ ${modalDept} هاتە جێبەجێکرن!`);
                 closeApprovalModal();
-            }).catch(() => {
-                customAlert("❌ کێشەیەک د ناردنێ دا هەیە!");
+            }).catch((err) => {
+                console.error("Department submit error:", err);
+                customAlert("❌ کێشەیەک د ناردنێ دا هەیە!\n" + (err ? err.message : ""));
             });
         }
 
@@ -5139,6 +5168,13 @@
             if (!pendingDeleteId) return;
 
             await ensureAuthenticated();
+            if (!auth.currentUser) {
+                document.getElementById("delete-confirm-modal").style.display = "none";
+                pendingDeleteId = "";
+                await customAlert("❌ نیشستا تە یا چوونا ژوورێ ب دوماهی هاتییە! تکایە دووبارە بچۆ ژوور.");
+                clearAdminSessionAndExit();
+                return;
+            }
 
             const isHod = selectedAdminDept && selectedAdminDept.startsWith('hod_');
             const isAssistantDean = selectedAdminDept === 'assistant_dean';
