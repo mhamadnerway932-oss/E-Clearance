@@ -1548,6 +1548,9 @@
                     <p style="color: #94a3b8; font-size: 0.85rem; margin: 5px 0 0 0;">بینین، دەستکاریکرن، ژێبرنا تاكەكەس و ژێبرنا هەمی قوتابیێن داخل بووی ب پێکڤە</p>
                 </div>
                 <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <button id="btn-merge-duplicates" onclick="mergeDuplicateStudents()" class="table-btn-view" style="padding: 10px 16px; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 8px; border-radius: 12px; margin: 0; background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(245, 158, 11, 0.45); color: #fcd34d; font-weight: 700;">
+                        🧹 پاککرنا دوبارەییان (<span id="dup-count-badge">0</span>)
+                    </button>
                     <button onclick="deleteAllSuperStudents()" class="table-btn-delete" style="padding: 10px 18px; font-size: 0.88rem; display: inline-flex; align-items: center; gap: 8px; border-radius: 12px; margin: 0; background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; font-weight: 700;">
                         🗑️ ژێبرنا هەمی قوتابیان پێکڤە (Delete All)
                     </button>
@@ -3132,6 +3135,8 @@
             let hodCount = 0;
             const hodStudentsArray = [];
             const adStudentsArray = [];
+            const duplicateAnalysis = analyzeDuplicateStudents(latestSnapshot);
+            const duplicateKeySet = duplicateAnalysis.allDuplicateKeys;
 
             latestSnapshot.forEach((childSnapshot) => {
                 const studentId = childSnapshot.key;
@@ -3212,6 +3217,14 @@
                 }
 
                 const studentPhone = data.phone || data.phoneNumber || data.student_id || studentId;
+                const isDupItem = duplicateKeySet.has(studentId);
+                const reqInfo = isDupItem ? getStudentRequestSummary(data) : null;
+                const dupBadgeHTML = isDupItem
+                    ? `<span style="font-size: 0.7rem; color: #fcd34d; background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(245, 158, 11, 0.4); padding: 2px 6px; border-radius: 6px; font-weight: 700;">⚠️ دوبارە</span>` +
+                      (reqInfo.hasAnyRequest
+                        ? `<span style="font-size: 0.68rem; color: #4ade80; background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.35); padding: 2px 6px; border-radius: 6px; font-weight: 700;">✅ ${reqInfo.requestedCount} داخازی</span>`
+                        : `<span style="font-size: 0.68rem; color: #fca5a5; background: rgba(239, 68, 68, 0.15); border: 1px solid rgba(239, 68, 68, 0.35); padding: 2px 6px; border-radius: 6px; font-weight: 700;">🗑️ بەتاڵە</span>`)
+                    : '';
 
                 const div = document.createElement("div");
                 div.className = "student-item";
@@ -3225,9 +3238,11 @@
                 infoSpan.style.gap = "10px";
                 infoSpan.style.cursor = "pointer";
                 infoSpan.style.flex = "1";
+                infoSpan.style.flexWrap = "wrap";
                 infoSpan.innerHTML = `
                     <span style="font-weight: 700; color: #fff;">${escapeHTML(data.name)}</span>
                     <span style="font-size: 0.75rem; color: #94a3b8; background: rgba(255,255,255,0.08); padding: 4px 8px; border-radius: 8px; font-family: 'Outfit';">${escapeHTML(studentPhone)}</span>
+                    ${dupBadgeHTML}
                 `;
                 infoSpan.onclick = () => loadStudentCard(studentId, data);
 
@@ -3277,9 +3292,17 @@
 
                 hodStudentsArray.forEach(({ studentId, data }) => {
                     const studentPhone = data.phone || data.phoneNumber || data.student_id || studentId;
+                    const isDupHod = duplicateKeySet.has(studentId);
+                    const reqInfoHod = isDupHod ? getStudentRequestSummary(data) : null;
+                    const dupTag = isDupHod
+                        ? ` <span style="font-size:0.7rem; color:#fcd34d; background:rgba(245,158,11,0.18); border:1px solid rgba(245,158,11,0.4); padding:1px 6px; border-radius:6px; font-weight:700;">⚠️ دوبارە</span>` +
+                          (reqInfoHod.hasAnyRequest
+                            ? ` <span style="font-size:0.68rem; color:#4ade80; background:rgba(34,197,94,0.15); border:1px solid rgba(34,197,94,0.35); padding:1px 6px; border-radius:6px; font-weight:700;">✅ ${reqInfoHod.requestedCount} داخازی</span>`
+                            : ` <span style="font-size:0.68rem; color:#fca5a5; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.35); padding:1px 6px; border-radius:6px; font-weight:700;">🗑️ بەتاڵە</span>`)
+                        : '';
                     const tr = document.createElement("tr");
                     let rowHTML = `
-                        <td style="font-weight: 700; color: #fff;">${escapeHTML(data.name)} <br><span style="font-size:0.75rem; color:#94a3b8; font-family:'Outfit';">${escapeHTML(studentPhone)}</span></td>
+                        <td style="font-weight: 700; color: #fff;">${escapeHTML(data.name)}${dupTag} <br><span style="font-size:0.75rem; color:#94a3b8; font-family:'Outfit';">${escapeHTML(studentPhone)}</span></td>
                         <td>${escapeHTML(data.stage || "١")}</td>
                     `;
                     
@@ -3966,17 +3989,311 @@
             renderSuperStudentAccounts();
         };
 
+        function getAdminNormalizedPhone(key, data) {
+            const raw = (data && (data.phone || data.phoneNumber || data.student_id)) || (/^075[01]\d{7}$/.test(String(key || '')) ? key : '');
+            if (typeof window.normalizePhoneNumber === 'function') return window.normalizePhoneNumber(raw);
+            return String(raw || '')
+                .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+                .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0))
+                .replace(/\D/g, '');
+        }
+
+        function getAdminNormalizedName(data) {
+            const raw = (data && (data.name || data.fullName || data.name_normalized)) || '';
+            if (typeof window.normalizeStudentName === 'function') return window.normalizeStudentName(raw);
+            return String(raw).trim().toLowerCase().replace(/\s+/g, ' ');
+        }
+
+        function getStudentRequestSummary(data) {
+            let requestedCount = 0;
+            let approvedCount = 0;
+            if (!data || typeof data !== 'object') {
+                return { requestedCount: 0, approvedCount: 0, hasAnyRequest: false };
+            }
+
+            const seenDepts = new Set();
+            if (data.hod_approved === true) {
+                requestedCount++;
+                approvedCount++;
+            } else if (data.note_hod && String(data.note_hod).trim() !== "") {
+                requestedCount++;
+            }
+
+            Object.keys(data).forEach((k) => {
+                if (k.startsWith("status_") && k !== "status_hod") {
+                    const deptId = k.slice("status_".length);
+                    const st = String(data[k] || "").trim();
+                    if (st === "Approved") {
+                        seenDepts.add(deptId);
+                        requestedCount++;
+                        approvedCount++;
+                    } else if (st && st !== "Not Requested") {
+                        seenDepts.add(deptId);
+                        requestedCount++;
+                    }
+                }
+            });
+
+            Object.keys(data).forEach((k) => {
+                if (k.startsWith("note_") && k !== "note_hod") {
+                    const deptId = k.slice("note_".length);
+                    if (!seenDepts.has(deptId) && data[k] && String(data[k]).trim() !== "") {
+                        seenDepts.add(deptId);
+                        requestedCount++;
+                    }
+                } else if (k.startsWith("date_requested_")) {
+                    const deptId = k.slice("date_requested_".length);
+                    if (!seenDepts.has(deptId) && data[k]) {
+                        seenDepts.add(deptId);
+                        requestedCount++;
+                    }
+                }
+            });
+
+            return {
+                requestedCount,
+                approvedCount,
+                hasAnyRequest: requestedCount > 0
+            };
+        }
+
+        function scoreStudentRecordAdmin(key, data) {
+            if (!data) return 0;
+            let score = 0;
+            const summary = getStudentRequestSummary(data);
+            if (data.hod_approved === true) score += 1000;
+            if (summary.hasAnyRequest) score += 500;
+            if (data.note_hod && String(data.note_hod).trim() !== "") score += 50;
+            Object.keys(data).forEach((k) => {
+                if (k.startsWith("status_") && k !== "status_hod") {
+                    const st = String(data[k] || "").trim();
+                    if (st === "Approved") score += 20;
+                    else if (st && st !== "Not Requested") score += 10;
+                } else if (k.startsWith("note_") && k !== "note_hod") {
+                    if (data[k] && String(data[k]).trim() !== "") score += 5;
+                } else if (k.startsWith("date_requested_") && data[k]) {
+                    score += 2;
+                }
+            });
+            if (/^075[01]\d{7}$/.test(key) || (data.phone && key === data.phone)) {
+                score += 1;
+            }
+            return score;
+        }
+
+        function analyzeDuplicateStudents(snapshot) {
+            const result = {
+                mergeGroups: [],
+                sameNameDiffPhoneGroups: [],
+                allDuplicateKeys: new Set(),
+                autoMergeExtraCount: 0
+            };
+            if (!snapshot || !snapshot.exists()) return result;
+
+            const records = [];
+            snapshot.forEach((childSnap) => {
+                const data = childSnap.val();
+                if (!data) return;
+                records.push({
+                    key: childSnap.key,
+                    data,
+                    phone: getAdminNormalizedPhone(childSnap.key, data),
+                    normName: getAdminNormalizedName(data)
+                });
+            });
+
+            // Group exact same-phone duplicates first (always safe to merge)
+            const phoneMap = new Map();
+            const assignedToPhoneGroup = new Set();
+            records.forEach((rec) => {
+                if (!rec.phone) return;
+                if (!phoneMap.has(rec.phone)) phoneMap.set(rec.phone, []);
+                phoneMap.get(rec.phone).push(rec);
+            });
+
+            phoneMap.forEach((group) => {
+                if (group.length > 1) {
+                    result.mergeGroups.push(group);
+                    result.autoMergeExtraCount += group.length - 1;
+                    group.forEach((r) => {
+                        result.allDuplicateKeys.add(r.key);
+                        assignedToPhoneGroup.add(r.key);
+                    });
+                }
+            });
+
+            // Check same-name duplicates among remaining records
+            const nameMap = new Map();
+            records.forEach((rec) => {
+                if (!rec.normName) return;
+                if (!nameMap.has(rec.normName)) nameMap.set(rec.normName, []);
+                nameMap.get(rec.normName).push(rec);
+            });
+
+            nameMap.forEach((group) => {
+                if (group.length <= 1) return;
+                group.forEach((r) => result.allDuplicateKeys.add(r.key));
+
+                // If none are in a phone group, check if any record lacks a phone (safe to merge)
+                const unassigned = group.filter((r) => !assignedToPhoneGroup.has(r.key));
+                if (unassigned.length > 1) {
+                    const uniquePhones = new Set(unassigned.map((r) => r.phone).filter(Boolean));
+                    if (uniquePhones.size <= 1) {
+                        result.mergeGroups.push(unassigned);
+                        result.autoMergeExtraCount += unassigned.length - 1;
+                    } else {
+                        result.sameNameDiffPhoneGroups.push(group);
+                    }
+                }
+            });
+
+            return result;
+        }
+
+        window.mergeDuplicateStudents = async function() {
+            if (!latestSnapshot || !latestSnapshot.exists()) {
+                return customAlert("چو قوتابی د داتابەیسێ دا نینن!");
+            }
+
+            const analysis = analyzeDuplicateStudents(latestSnapshot);
+            if (analysis.mergeGroups.length === 0) {
+                if (analysis.sameNameDiffPhoneGroups.length > 0) {
+                    return customAlert(
+                        `چو دوبارەییێن هەمان ڕەقەم نەهاتنە دۆزین.\nبەلێ (${analysis.sameNameDiffPhoneGroups.length}) گرۆپێن هەمان ناڤ ب ڕەقەمێن جودا هەنە (ب نیشانا ⚠️ دوبارە دیارکرینە). تکایە ب دەستی پشکنینێ بۆ بکە دا خەلەتی چێ نەبیت.`
+                    );
+                }
+                return customAlert("✅ چو قوتابیێن دوبارە د داتابەیسێ دا نینن!");
+            }
+
+            let emptyDeleteCount = 0;
+            let mergeWithDataCount = 0;
+            const preparedPlans = analysis.mergeGroups.map((group) => {
+                const sorted = [...group].sort((a, b) => {
+                    const diff = scoreStudentRecordAdmin(b.key, b.data) - scoreStudentRecordAdmin(a.key, a.data);
+                    if (diff !== 0) return diff;
+                    const ta = a.data.created_at || '';
+                    const tb = b.data.created_at || '';
+                    return ta.localeCompare(tb);
+                });
+                const dups = sorted.slice(1).map((dup) => {
+                    const hasReq = getStudentRequestSummary(dup.data).hasAnyRequest;
+                    if (hasReq) mergeWithDataCount++;
+                    else emptyDeleteCount++;
+                    return { ...dup, hasReq };
+                });
+                return { canonical: sorted[0], dups };
+            });
+
+            const confirmMsg =
+                `داتابەیسێ دا (${analysis.autoMergeExtraCount}) هەژمارێن دوبارە د ناڤ (${analysis.mergeGroups.length}) گرۆپان دا هاتنە دۆزین.\n\n` +
+                `• (${emptyDeleteCount}) هەژمارێن بەتاڵ (چ داخازی بۆ چ بەشا نەفرێکرینە) بتنێ دێ هێنە ژێبرن و هەژمارا درست وەک خۆ دێ مینیت.\n` +
+                (mergeWithDataCount > 0
+                    ? `• (${mergeWithDataCount}) هەژمارێن دوبارە کو هەر دووکیان داخازی هەنە، دێ هەمی واژۆ و تێبینییێن وان ب پارێزراوی هێنە تێکەڵکرن و پاشان دوپاتکرنا زێدە دێ هێتە ژێبرن.\n`
+                    : '') +
+                (analysis.sameNameDiffPhoneGroups.length > 0
+                    ? `\nتێبینی: (${analysis.sameNameDiffPhoneGroups.length}) ناڤێن وەک ئێک ب ڕەقەمێن جودا ب دەستی دهێلن.`
+                    : '') +
+                `\nئایا بەردەوام بی؟`;
+
+            const ok = await customConfirm(confirmMsg, "🧹 پاککرنا هەژمارێن دوبارە");
+            if (!ok) return;
+
+            const updates = {};
+            const rankStatus = (st) => st === "Approved" ? 3 : (st && st !== "Not Requested" ? 2 : 1);
+
+            preparedPlans.forEach(({ canonical, dups }) => {
+                const merged = { ...canonical.data };
+                const canonicalPhone = canonical.phone;
+                let modifiedCanonical = false;
+
+                dups.forEach((dup) => {
+                    const dupData = dup.data || {};
+                    if (dup.hasReq) {
+                        modifiedCanonical = true;
+                        if (dupData.hod_approved === true) {
+                            merged.hod_approved = true;
+                            merged.status_hod = "Approved";
+                            merged.note_hod = "";
+                        } else if (!merged.hod_approved && (!merged.note_hod || !String(merged.note_hod).trim()) && dupData.note_hod && String(dupData.note_hod).trim()) {
+                            merged.note_hod = dupData.note_hod;
+                            merged.status_hod = dupData.status_hod || "HasNote";
+                        }
+
+                        Object.keys(dupData).forEach((field) => {
+                            if (field.startsWith("status_") && field !== "status_hod") {
+                                const deptId = field.slice("status_".length);
+                                const curStatus = merged[field];
+                                const dupStatus = dupData[field];
+                                if (rankStatus(dupStatus) > rankStatus(curStatus)) {
+                                    merged[field] = dupStatus;
+                                    if (dupStatus === "Approved") {
+                                        merged[`note_${deptId}`] = "";
+                                    } else if (dupData[`note_${deptId}`]) {
+                                        merged[`note_${deptId}`] = dupData[`note_${deptId}`];
+                                    }
+                                    if (dupData[`date_requested_${deptId}`] && !merged[`date_requested_${deptId}`]) {
+                                        merged[`date_requested_${deptId}`] = dupData[`date_requested_${deptId}`];
+                                    }
+                                } else if (rankStatus(dupStatus) === rankStatus(curStatus) && dupStatus !== "Approved") {
+                                    if ((!merged[`note_${deptId}`] || !String(merged[`note_${deptId}`]).trim()) && dupData[`note_${deptId}`]) {
+                                        merged[`note_${deptId}`] = dupData[`note_${deptId}`];
+                                    }
+                                    if (!merged[`date_requested_${deptId}`] && dupData[`date_requested_${deptId}`]) {
+                                        merged[`date_requested_${deptId}`] = dupData[`date_requested_${deptId}`];
+                                    }
+                                }
+                            }
+                        });
+                    }
+
+                    if (!merged.phone && dup.phone) {
+                        merged.phone = dup.phone;
+                        modifiedCanonical = true;
+                    }
+                    if (!merged.auth_uid && dupData.auth_uid) {
+                        merged.auth_uid = dupData.auth_uid;
+                        modifiedCanonical = true;
+                    }
+
+                    // Only delete the duplicate account (empty or already merged into canonical)
+                    updates[`Clearance_Requests/${dup.key}`] = null;
+                });
+
+                if (modifiedCanonical) {
+                    if (canonicalPhone) {
+                        merged.phone = merged.phone || canonicalPhone;
+                        merged.student_id = canonicalPhone;
+                    }
+                    merged.name_normalized = getAdminNormalizedName(merged);
+                    updates[`Clearance_Requests/${canonical.key}`] = merged;
+                }
+            });
+
+            try {
+                await update(ref(db), updates);
+                customAlert(`✅ (${analysis.autoMergeExtraCount}) هەژمارێن دوبارە هاتنە ژێبرن (${emptyDeleteCount} بەتاڵ + ${mergeWithDataCount} تێکەڵکری) و هەژمارا درست یا قوتابی هاتە پاراستن!`);
+            } catch (err) {
+                customAlert("❌ خەلەتیەک چێبوو د پاککرنا دوبارەییان دا: " + err.message);
+            }
+        };
+
         window.renderSuperStudentAccounts = function() {
             const tbody = document.getElementById("super-student-accounts-rows");
             const badge = document.getElementById("super-student-count-badge");
+            const dupBadge = document.getElementById("dup-count-badge");
             if (!tbody) return;
             tbody.innerHTML = "";
 
             if (!latestSnapshot || !latestSnapshot.exists()) {
                 if (badge) badge.innerText = "ژمارە: 0 قوتابی";
+                if (dupBadge) dupBadge.innerText = "0";
                 tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: #94a3b8; padding: 20px;">چو قوتابی نینن د داتابەیسێ دا.</td></tr>`;
                 return;
             }
+
+            const duplicateAnalysis = analyzeDuplicateStudents(latestSnapshot);
+            const duplicateKeySet = duplicateAnalysis.allDuplicateKeys;
+            if (dupBadge) dupBadge.innerText = String(duplicateAnalysis.autoMergeExtraCount);
 
             const searchInput = document.getElementById("super-student-search-input");
             const searchQuery = searchInput ? searchInput.value.toLowerCase().trim() : "";
@@ -4012,9 +4329,21 @@
                 const eyeIcon = window.showAllStudentPasswordsState ? '🙈' : '👁️';
                 const eyeColor = window.showAllStudentPasswordsState ? '#f472b6' : '#00f0ff';
 
+                const isDupRow = duplicateKeySet.has(studentId);
+                const reqInfoRow = isDupRow ? getStudentRequestSummary(data) : null;
+                const dupTagHTML = isDupRow
+                    ? `<br><span style="font-size:0.7rem; color:#fcd34d; background:rgba(245,158,11,0.18); border:1px solid rgba(245,158,11,0.4); padding:1px 6px; border-radius:6px; font-weight:700;">⚠️ دوبارە</span> ` +
+                      (reqInfoRow.hasAnyRequest
+                        ? `<span style="font-size:0.68rem; color:#4ade80; background:rgba(34,197,94,0.15); border:1px solid rgba(34,197,94,0.35); padding:1px 6px; border-radius:6px; font-weight:700;">✅ ${reqInfoRow.requestedCount} داخازی هەنە (بپارێزە)</span>`
+                        : `<span style="font-size:0.68rem; color:#fca5a5; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.35); padding:1px 6px; border-radius:6px; font-weight:700;">🗑️ بەتاڵە (چ داخازی نینن)</span>`)
+                    : '';
+
                 const tr = document.createElement("tr");
+                if (isDupRow) {
+                    tr.style.background = "rgba(245, 158, 11, 0.08)";
+                }
                 tr.innerHTML = `
-                    <td style="font-weight: 700; color: #fff;">${escapeHTML(data.name || '—')}</td>
+                    <td style="font-weight: 700; color: #fff;">${escapeHTML(data.name || '—')}${dupTagHTML}</td>
                     <td><span class="meta-badge highlight" style="font-size:0.78rem;">${escapeHTML(data.department || '—')}</span></td>
                     <td style="font-family: 'Outfit'; color: #00f0ff;">${escapeHTML(studentPhone)}</td>
                     <td>${escapeHTML(data.stage || "١")}</td>
@@ -4066,8 +4395,15 @@
         };
 
         window.deleteSuperStudentAccount = async function(studentId, studentName) {
+            const targetData = (latestSnapshot && latestSnapshot.exists() && latestSnapshot.child(studentId).exists())
+                ? latestSnapshot.child(studentId).val()
+                : null;
+            const targetReq = getStudentRequestSummary(targetData);
+            const activeWarning = targetReq.hasAnyRequest
+                ? `\n\n⚠️ ئاگادارییا گرنگ: ئەڤ هەژمارە (${targetReq.requestedCount}) داخازی/واژۆیێن بەشان هەنە! دڵنیابە تو هەژمارا درست ژێ نابەی.`
+                : `\n\n✅ ئەڤ هەژمارە بەتاڵە و چ داخازی بۆ چ بەشان نەفرێکرینە.`;
             const isConfirmed = await customConfirm(
-                `ئایا تو دڵنیایی دێ هەژمارا قوتابی (${studentName || studentId}) ژ داتابەیسێ ژێ بەری؟\n\nپشتی ژێبرنێ ئەڤ قوتابیە دکارێت ژ نوی داخل ببیت و هەژمارا خۆ دروست بکەت.`,
+                `ئایا تو دڵنیایی دێ هەژمارا قوتابی (${studentName || studentId}) ژ داتابەیسێ ژێ بەری؟${activeWarning}\n\nپشتی ژێبرنێ ئەڤ قوتابیە دکارێت ژ نوی داخل ببیت و هەژمارا خۆ دروست بکەت.`,
                 "ژێبرنا قوتابی"
             );
 

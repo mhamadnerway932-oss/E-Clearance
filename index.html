@@ -2311,7 +2311,38 @@
         const STUDENT_SESSION_ACTIVE_KEY = "uod_student_session_active";
         const STUDENT_ID_STORAGE_KEY = "current_student_id";
         let isSubmittingStudentAuth = false;
+        let isCheckingRegistration = false;
         let didCheckStudentAutoLogin = false;
+
+        function getNormalizedRecordPhone(key, data) {
+            const raw = (data && (data.phone || data.phoneNumber || data.student_id)) || (/^075[01]\d{7}$/.test(String(key || '')) ? key : '');
+            return typeof normalizePhoneNumber === 'function' ? normalizePhoneNumber(raw) : String(raw || '').replace(/\D/g, '');
+        }
+
+        function findDuplicateStudentRecord(allSnap, normalizedPhone, nameNormalized) {
+            const result = { phoneExists: false, nameExists: false, matchedKey: null };
+            if (!allSnap || !allSnap.exists()) return result;
+
+            allSnap.forEach((childSnap) => {
+                const key = childSnap.key;
+                const existingData = childSnap.val();
+                if (!existingData) return;
+
+                const existingPhone = getNormalizedRecordPhone(key, existingData);
+                if (normalizedPhone && (key === normalizedPhone || existingPhone === normalizedPhone)) {
+                    result.phoneExists = true;
+                    if (!result.matchedKey) result.matchedKey = key;
+                }
+
+                const existingNormName = normalizeStudentName(existingData.name || existingData.fullName || existingData.name_normalized || '');
+                if (nameNormalized && existingNormName && existingNormName === nameNormalized) {
+                    result.nameExists = true;
+                    if (!result.matchedKey) result.matchedKey = key;
+                }
+            });
+
+            return result;
+        }
 
         async function resolveExistingStudentKeyForAuth(user) {
             if (!user) return null;
@@ -2628,7 +2659,7 @@
                 const canonical = passwordMatches[0];
                 const canonicalKey = canonical.key;
                 const canonicalData = canonical.data;
-                const canonicalPhone = canonicalData.phone || (/^075[01]\d{7}$/.test(canonicalKey) ? canonicalKey : canonicalData.student_id) || "";
+                const canonicalPhone = getNormalizedRecordPhone(canonicalKey, canonicalData);
 
                 const mergedRecord = { ...canonicalData };
                 const duplicateKeysToDelete = [];
@@ -2636,7 +2667,7 @@
                 for (let i = 1; i < passwordMatches.length; i++) {
                     const dup = passwordMatches[i];
                     const dupData = dup.data || {};
-                    const dupPhone = dupData.phone || (/^075[01]\d{7}$/.test(dup.key) ? dup.key : "");
+                    const dupPhone = getNormalizedRecordPhone(dup.key, dupData);
                     if (canonicalPhone && dupPhone && dupPhone !== canonicalPhone) {
                         continue;
                     }
@@ -2708,7 +2739,7 @@
                         });
                     } else {
                         updates[`Clearance_Requests/${canonicalKey}/auth_uid`] = newUid;
-                        if (!canonicalData.name_normalized) {
+                        if (canonicalData.name_normalized !== enteredNameNormalized) {
                             updates[`Clearance_Requests/${canonicalKey}/name_normalized`] = enteredNameNormalized;
                         }
                         if (canonicalPhone && (!canonicalData.phone || canonicalData.student_id !== canonicalPhone)) {
@@ -2736,116 +2767,128 @@
         });
 
         // 💬 REGISTER PROCESS (Generates OTP)
-        document.getElementById("btn-register").addEventListener("click", async () => {
+        const btnRegister = document.getElementById("btn-register");
+        const btnVerifyOtp = document.getElementById("btn-verify-otp");
+        const btnCancelOtp = document.getElementById("btn-cancel-otp");
+
+        function resetOtpButtons() {
+            if (btnVerifyOtp) btnVerifyOtp.disabled = false;
+            if (btnCancelOtp) btnCancelOtp.disabled = false;
+        }
+
+        btnRegister.addEventListener("click", async () => {
+            if (isCheckingRegistration || isSubmittingStudentAuth) return;
             if (window.registrationLockConfig && window.registrationLockConfig.isClosed) {
                 window.applyRegistrationLockUI();
                 return customAlert(window.getRegistrationClosedAlertText());
             }
+
+            isCheckingRegistration = true;
+            btnRegister.disabled = true;
             try {
-                const regSnap = await get(ref(db, 'System_Settings/Registration'));
-                if (regSnap.exists() && regSnap.val().isClosed) {
-                    const data = regSnap.val();
-                    window.registrationLockConfig = {
-                        isClosed: true,
-                        titleKu: data.titleKu || "نوکەدا هاتە گرتن (گەردەن ئازاکرن)",
-                        messageKu: data.messageKu || "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی"
-                    };
-                    window.applyRegistrationLockUI();
-                    return customAlert(window.getRegistrationClosedAlertText());
+                try {
+                    const regSnap = await get(ref(db, 'System_Settings/Registration'));
+                    if (regSnap.exists() && regSnap.val().isClosed) {
+                        const data = regSnap.val();
+                        window.registrationLockConfig = {
+                            isClosed: true,
+                            titleKu: data.titleKu || "نوکەدا هاتە گرتن (گەردەن ئازاکرن)",
+                            messageKu: data.messageKu || "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی"
+                        };
+                        window.applyRegistrationLockUI();
+                        return customAlert(window.getRegistrationClosedAlertText());
+                    }
+                } catch (e) {}
+
+                const name = document.getElementById("student-name").value.trim();
+                const rawPhone = document.getElementById("student-phone").value.trim();
+                const phone = typeof normalizePhoneNumber === 'function' ? normalizePhoneNumber(rawPhone) : rawPhone;
+                const dept = document.getElementById("student-dept").value;
+                const stage = document.getElementById("student-stage").value;
+                const password = document.getElementById("register-pass").value.trim();
+
+                if (!name || !rawPhone || !password) {
+                    return customAlert(i18n[currentLang].alertFillAllRegister);
                 }
-            } catch (e) {}
 
-            const name = document.getElementById("student-name").value.trim();
-            const phone = document.getElementById("student-phone").value.trim();
-            const dept = document.getElementById("student-dept").value;
-            const stage = document.getElementById("student-stage").value;
-            const password = document.getElementById("register-pass").value.trim();
+                // Validation: student name must be at least 3 names (triple name)
+                const nameParts = name.trim().split(/\s+/).filter(Boolean);
+                if (nameParts.length < 3) {
+                    return customAlert(i18n[currentLang].alertTripleName);
+                }
 
-            if (!name || !phone || !password) {
-                return customAlert(i18n[currentLang].alertFillAllRegister);
-            }
+                // Validation: must start with 0750 or 0751 and be exactly 11 digits
+                const phoneRegex = /^075[01]\d{7}$/;
+                if (!phoneRegex.test(phone)) {
+                    return customAlert(i18n[currentLang].alertInvalidPhone);
+                }
 
-            // Validation: student name must be at least 3 names (triple name)
-            const nameParts = name.trim().split(/\s+/).filter(Boolean);
-            if (nameParts.length < 3) {
-                return customAlert(i18n[currentLang].alertTripleName);
-            }
+                // Validation: password length must be at least 8 characters
+                if (password.length < 8) {
+                    return customAlert(i18n[currentLang].alertShortPassword);
+                }
 
-            // Validation: must start with 0750 or 0751 and be exactly 11 digits
-            const phoneRegex = /^075[01]\d{7}$/;
-            if (!phoneRegex.test(phone)) {
-                return customAlert(i18n[currentLang].alertInvalidPhone);
-            }
+                // Validation: password complexity check (reject simple passwords like 12345678)
+                if (isEasyPassword(password)) {
+                    return customAlert(i18n[currentLang].alertWeakPassword);
+                }
 
-            // Validation: password length must be at least 8 characters
-            if (password.length < 8) {
-                return customAlert(i18n[currentLang].alertShortPassword);
-            }
-
-            // Validation: password complexity check (reject simple passwords like 12345678)
-            if (isEasyPassword(password)) {
-                return customAlert(i18n[currentLang].alertWeakPassword);
-            }
-
-            const dbRef = ref(db);
-            // First check phone uniqueness, then check name uniqueness
-            get(child(dbRef, `Clearance_Requests/${phone}`)).then((snapshot) => {
-                if (snapshot.exists()) {
+                const dbRef = ref(db);
+                // Check phone uniqueness across BOTH keys and fields, and name uniqueness across ALL records
+                const nameNormalized = normalizeStudentName(name);
+                const allSnap = await get(child(dbRef, 'Clearance_Requests'));
+                const dupCheck = findDuplicateStudentRecord(allSnap, phone, nameNormalized);
+                if (dupCheck.phoneExists) {
                     return customAlert(i18n[currentLang].alertPhoneExists);
                 }
+                if (dupCheck.nameExists) {
+                    return customAlert(i18n[currentLang].alertNameExists);
+                }
 
-                // Now check name uniqueness across ALL records
-                const nameNormalized = normalizeStudentName(name);
-                return get(child(dbRef, 'Clearance_Requests')).then((allSnap) => {
-                    if (allSnap.exists()) {
-                        let nameAlreadyExists = false;
-                        allSnap.forEach((childSnap) => {
-                            const existingData = childSnap.val();
-                            if (normalizeStudentName(existingData.name) === nameNormalized) {
-                                nameAlreadyExists = true;
-                            }
-                        });
-                        if (nameAlreadyExists) {
-                            return customAlert(i18n[currentLang].alertNameExists);
-                        }
-                    }
+                // Generate 6 digit dynamically
+                generatedOtpCode = Math.floor(100000 + Math.random() * 900000).toString();
+                registrationDataTemp = { name, phone, dept, stage, password, nameNormalized };
 
-                    // Generate 6 digit dynamically
-                    generatedOtpCode = Math.floor(100000 + Math.random() * 900000).toString();
-                registrationDataTemp = { name, phone, dept, stage, password };
+                // Show simulated SMS
+                const smsBanner = document.getElementById("sms-banner");
+                const smsBannerBody = document.getElementById("sms-banner-body");
+                smsBannerBody.innerHTML = i18n[currentLang].smsBodyText + `<strong>${generatedOtpCode}</strong>`;
+                smsBanner.classList.add("show");
 
-                    // Show simulated SMS
-                    const smsBanner = document.getElementById("sms-banner");
-                    const smsBannerBody = document.getElementById("sms-banner-body");
-                    smsBannerBody.innerHTML = i18n[currentLang].smsBodyText + `<strong>${generatedOtpCode}</strong>`;
-                    smsBanner.classList.add("show");
+                // Auto hide simulated SMS banner after 60s
+                setTimeout(() => {
+                    smsBanner.classList.remove("show");
+                }, 60000);
 
-                    // Auto hide simulated SMS banner after 60s
-                    setTimeout(() => {
-                        smsBanner.classList.remove("show");
-                    }, 60000);
-
-                    // Show OTP Modal
-                    document.getElementById("otp-input").value = "";
-                    document.getElementById("otp-error").innerText = "";
-                    document.getElementById("otp-modal").style.display = "flex";
-                    document.getElementById("otp-input").focus();
-                });
-            }).catch((error) => {
+                // Show OTP Modal
+                resetOtpButtons();
+                document.getElementById("otp-input").value = "";
+                document.getElementById("otp-error").innerText = "";
+                document.getElementById("otp-modal").style.display = "flex";
+                document.getElementById("otp-input").focus();
+            } catch (error) {
                 customAlert(i18n[currentLang].alertErrorDb + error.message);
-            });
+            } finally {
+                isCheckingRegistration = false;
+                btnRegister.disabled = false;
+            }
         });
 
         // Cancel OTP
-        document.getElementById("btn-cancel-otp").addEventListener("click", () => {
+        btnCancelOtp.addEventListener("click", () => {
+            if (isSubmittingStudentAuth) return;
             document.getElementById("otp-modal").style.display = "none";
             document.getElementById("sms-banner").classList.remove("show");
             generatedOtpCode = "";
             registrationDataTemp = null;
+            resetOtpButtons();
         });
 
         // Verify OTP
-        document.getElementById("btn-verify-otp").addEventListener("click", async () => {
+        btnVerifyOtp.addEventListener("click", async () => {
+            if (isSubmittingStudentAuth) return;
+            if (!registrationDataTemp || !generatedOtpCode) return;
+
             if (window.registrationLockConfig && window.registrationLockConfig.isClosed) {
                 document.getElementById("otp-modal").style.display = "none";
                 document.getElementById("sms-banner").classList.remove("show");
@@ -2854,67 +2897,100 @@
                 window.applyRegistrationLockUI();
                 return customAlert(window.getRegistrationClosedAlertText());
             }
+
+            isSubmittingStudentAuth = true;
+            btnVerifyOtp.disabled = true;
+            if (btnCancelOtp) btnCancelOtp.disabled = true;
+
             try {
-                const regSnap = await get(ref(db, 'System_Settings/Registration'));
-                if (regSnap.exists() && regSnap.val().isClosed) {
-                    const regData = regSnap.val();
-                    window.registrationLockConfig = {
-                        isClosed: true,
-                        titleKu: regData.titleKu || "نوکەدا هاتە گرتن (گەردەن ئازاکرن)",
-                        messageKu: regData.messageKu || "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی"
-                    };
+                try {
+                    const regSnap = await get(ref(db, 'System_Settings/Registration'));
+                    if (regSnap.exists() && regSnap.val().isClosed) {
+                        const regData = regSnap.val();
+                        window.registrationLockConfig = {
+                            isClosed: true,
+                            titleKu: regData.titleKu || "نوکەدا هاتە گرتن (گەردەن ئازاکرن)",
+                            messageKu: regData.messageKu || "تو نەشێی داخازا گەڕدەن ئازاکرنێ بکەی"
+                        };
+                        document.getElementById("otp-modal").style.display = "none";
+                        document.getElementById("sms-banner").classList.remove("show");
+                        generatedOtpCode = "";
+                        registrationDataTemp = null;
+                        isSubmittingStudentAuth = false;
+                        resetOtpButtons();
+                        window.applyRegistrationLockUI();
+                        return customAlert(window.getRegistrationClosedAlertText());
+                    }
+                } catch (e) {}
+
+                const enteredOtp = document.getElementById("otp-input").value.trim();
+                const errorSpan = document.getElementById("otp-error");
+
+                if (enteredOtp !== generatedOtpCode) {
+                    errorSpan.innerText = i18n[currentLang].otpWrong;
+                    isSubmittingStudentAuth = false;
+                    resetOtpButtons();
+                    return;
+                }
+
+                // Re-check uniqueness right before saving to prevent race-condition duplicates
+                const data = registrationDataTemp;
+                const nameNormalized = data.nameNormalized || normalizeStudentName(data.name);
+                const allSnap = await get(ref(db, 'Clearance_Requests'));
+                const dupCheck = findDuplicateStudentRecord(allSnap, data.phone, nameNormalized);
+                if (dupCheck.phoneExists || dupCheck.nameExists) {
                     document.getElementById("otp-modal").style.display = "none";
                     document.getElementById("sms-banner").classList.remove("show");
                     generatedOtpCode = "";
                     registrationDataTemp = null;
-                    window.applyRegistrationLockUI();
-                    return customAlert(window.getRegistrationClosedAlertText());
+                    isSubmittingStudentAuth = false;
+                    resetOtpButtons();
+                    return customAlert(dupCheck.phoneExists ? i18n[currentLang].alertPhoneExists : i18n[currentLang].alertNameExists);
                 }
-            } catch (e) {}
 
-            const enteredOtp = document.getElementById("otp-input").value.trim();
-            const errorSpan = document.getElementById("otp-error");
+                // Consume OTP immediately so it cannot be submitted twice
+                generatedOtpCode = "";
+                registrationDataTemp = null;
 
-            if (enteredOtp !== generatedOtpCode) {
-                errorSpan.innerText = i18n[currentLang].otpWrong;
-                return;
-            }
-
-            // Correct code -> Save to Firebase
-            const data = registrationDataTemp;
-            const nameNormalized = normalizeStudentName(data.name);
-
-            isSubmittingStudentAuth = true;
-            signInAnonymously(auth).then((userCredential) => {
+                // Correct code -> Save to Firebase
+                const userCredential = await signInAnonymously(auth);
                 const newUid = userCredential.user.uid;
                 const reqData = {
                     name: data.name,
                     name_normalized: nameNormalized,
                     phone: data.phone,
                     student_id: data.phone,
+                    auth_uid: newUid,
                     department: data.dept,
                     stage: data.stage,
                     password: data.password,
                     hod_approved: false,
+                    created_at: new Date().toISOString(),
                     status_registration: "Not Requested",
                     status_library: "Not Requested",
                     status_dormitory: "Not Requested",
                     status_finance: "Not Requested"
                 };
-                set(ref(db, 'Clearance_Requests/' + newUid), reqData).then(async () => {
+
+                await set(ref(db, 'Clearance_Requests/' + newUid), reqData);
+                try {
+                    localStorage.setItem(STUDENT_ID_STORAGE_KEY, newUid);
+                    sessionStorage.setItem(STUDENT_ID_STORAGE_KEY, newUid);
+                    localStorage.setItem("is_new_registration", "true");
+                } catch (e) {}
+                document.getElementById("otp-modal").style.display = "none";
+                document.getElementById("sms-banner").classList.remove("show");
+                await askStudentSaveAndRedirect();
+            } catch (error) {
+                isSubmittingStudentAuth = false;
+                resetOtpButtons();
+                if (!registrationDataTemp) {
                     document.getElementById("otp-modal").style.display = "none";
                     document.getElementById("sms-banner").classList.remove("show");
-                    await askStudentSaveAndRedirect();
-                }).catch((error) => {
-                    isSubmittingStudentAuth = false;
-                    console.error("Registration Save Error:", error);
-                    customAlert(i18n[currentLang].alertErrorReg + error.message);
-                });
-            }).catch((error) => {
-                isSubmittingStudentAuth = false;
-                console.error("Login Error:", error);
+                }
+                console.error("Registration Save Error:", error);
                 customAlert(i18n[currentLang].alertErrorReg + error.message);
-            });
+            }
         });
 
         // 🎨 Dropdowns Setup Logic

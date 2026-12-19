@@ -1,11 +1,24 @@
 (function(w){
     w.normalizeStudentName = function(text) {
         if (!text) return "";
-        return text.trim()
+        return String(text)
+            .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
+            .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+            .trim()
             .toLowerCase()
             .replace(/[يى]/g, 'ی')
             .replace(/ك/g, 'ک')
+            .replace(/[أإآٱ]/g, 'ا')
+            .replace(/[هةە]/g, 'ه')
             .replace(/\s+/g, ' ');
+    };
+
+    w.normalizePhoneNumber = function(phone) {
+        if (phone === null || phone === undefined) return "";
+        const converted = String(phone)
+            .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+            .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0));
+        return converted.replace(/\D/g, '');
     };
 
     const MAX_LOGIN_ATTEMPTS = 5;
